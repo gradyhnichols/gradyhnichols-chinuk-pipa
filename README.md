@@ -1,5 +1,11 @@
 # chinuk-pipa
 
+[![tests](https://github.com/gradyhnichols/gradyhnichols-chinuk-pipa/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/gradyhnichols/gradyhnichols-chinuk-pipa/actions/workflows/tests.yml)
+![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
+[![code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
+[![data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+
 Open tools and open data toward reading **Chinuk Pipa**, the shorthand that Father J.-M.-R. Le Jeune (1855–1930)
 adapted from French Duployan stenography to write Chinook Jargon (Chinuk Wawa) in Kamloops, British Columbia,
 in the 1890s.
@@ -8,6 +14,33 @@ in the 1890s.
 > out with AI research tools (see [How this was made](#how-this-was-made)). It is not affiliated with any
 > university, archive or language community, and it is not an authority on the language or its history.
 > Please treat everything here as a working draft. Corrections are very welcome.
+
+## Results at a glance
+
+Reading single word images from the 1892 and 1898 word lists, on words held out from training (five different
+held-out sets, 85–106 words each; details in [the recognizer's README](chinukpipa/htr/README.md)):
+
+| | Word-list first choice | Right word in the top five |
+|---|---|---|
+| one model (range over configurations) | 68–72% | 87–90% |
+| three models combined (two configurations) | 72–73% | 88–90% |
+
+- **Running text:** on one page of the 1899 *Chinook Bible History*, 153 of 208 words read right (167 with the
+  experimental options of v0.4). That page has since been used to tune settings, so it is no longer an unbiased
+  test ([details](chinukpipa/text/README.md)).
+- **Honest caveat:** in November 2026 we found that a few test words reached training under another Roman
+  spelling (5–8% of test words). v0.4.1 removes them; from the published per-word results we estimate this moves
+  first-choice accuracy by 0 to 1.1 points (COMPUTED), and the models have not yet been retrained to confirm it.
+- **How results are kept honest:** fixed held-out word sets with a test that fails if they change, paired
+  significance tests between configurations (`python -m chinukpipa.htr.paired`), and a record of the code
+  version, data checksums and package versions in every training and evaluation output.
+
+## Engineering
+
+- Python package with typed public modules (`py.typed`), checked by **mypy** in CI; lint and formatting by
+  **Ruff**; tests by **pytest** on Python 3.10, 3.12 and 3.13, with the recognizer tests run on CPU PyTorch.
+- `pip install -e ".[test,htr,text]"` for the full set; `pre-commit install` runs the same checks before each commit.
+- Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Why
 
@@ -44,7 +77,8 @@ python -m chinukpipa.translit          # prints a few example words as tokens an
 
 ```python
 from chinukpipa.translit import latin_to_tokens, tokens_to_unicode
-latin_to_tokens("kamooks")             # ['K', 'A', 'M', 'OO', 'K', 'S']
+
+latin_to_tokens("kamooks")  # ['K', 'A', 'M', 'OO', 'K', 'S']
 ```
 
 To display Duployan text you need a font that supports it, such as Noto Sans Duployan, or David Corbett's

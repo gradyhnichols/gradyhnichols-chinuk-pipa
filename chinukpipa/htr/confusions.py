@@ -8,11 +8,13 @@ recur. A pattern that recurs across many different words and across models train
 lead worth checking by eye: either the recognizer has a systematic weakness, or the spelling-to-sign rule in
 chinukpipa/translit.py is wrong for that case. It is not evidence by itself.
 """
+
 from __future__ import annotations
 
 import argparse
 import collections
-import json
+
+from chinukpipa.jsonio import read_json
 
 
 def align(ref: list[str], hyp: list[str]):
@@ -26,7 +28,8 @@ def align(ref: list[str], hyp: list[str]):
     for i in range(1, n + 1):
         for j in range(1, m + 1):
             d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]))
-    out, i, j = [], n, m
+    out: list[tuple[str | None, str | None]] = []
+    i, j = n, m
     while i or j:
         if i and j and d[i][j] == d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]):
             out.append((ref[i - 1], hyp[j - 1]))
@@ -48,7 +51,7 @@ def main():
     pats = collections.defaultdict(set)
     totals = collections.Counter()
     for path in a.evals:
-        for r in json.load(open(path, encoding="utf-8"))["rows"]:
+        for r in read_json(path)["rows"]:
             ref, hyp = r["ref"].split(), r["greedy"].split()
             for x, y in align(ref, hyp):
                 if x:

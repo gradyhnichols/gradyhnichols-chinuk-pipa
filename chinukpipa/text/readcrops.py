@@ -29,6 +29,7 @@ the output is exactly what earlier versions wrote:
 Pages that already have a _read.json are skipped whatever options they were read with: use a new --out-dir (or
 --force) when an option changes.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -41,11 +42,13 @@ import sys
 import time
 from collections.abc import Sequence
 from multiprocessing import Pool
+from typing import Any
 
 import numpy as np
 from PIL import Image
 
 from chinukpipa.htr.normalize import normalize, stretch_contrast, stroke_width
+from chinukpipa.jsonio import read_json
 
 from . import DEFAULT_LEXICON, twoword
 
@@ -65,7 +68,7 @@ def load_npz(path: str):
     out, o = [], 0
     for h, w in shapes:
         n = int(h) * int(w)
-        out.append(flat[o:o + n].reshape(int(h), int(w)))
+        out.append(flat[o : o + n].reshape(int(h), int(w)))
         o += n
     return out, z["boxes"], z["line"], z["index"]
 
@@ -96,36 +99,43 @@ class Ensemble:
 
     def __init__(self, model_paths: list[str], lexicon: str, device: str, extra_lexicons: Sequence[str] = ()):
         import torch
+
         from chinukpipa.htr.data import vocab
         from chinukpipa.htr.model import load_model
+
         self.v = vocab()
         dev = torch.device(device)
         self._set_models([load_model(p, len(self.v), dev) for p in model_paths], dev)
         self._set_candidates(lexicon, extra_lexicons)
 
     @classmethod
-    def from_models(cls, models, device: str = "cpu", lexicon: str | None = None,
-                    extra_lexicons: Sequence[str] = ()) -> Ensemble:
+    def from_models(
+        cls, models, device: str = "cpu", lexicon: str | None = None, extra_lexicons: Sequence[str] = ()
+    ) -> Ensemble:
         """An ensemble of models that are already built. With no word list (the default) logps() and confidence()
         work, the word-list methods do not; with `lexicon` (and `extra_lexicons`) the word list is set as in
         __init__. For tests and for code that has its own models."""
         import torch
+
         dev = torch.device(device)
         ens = cls.__new__(cls)
         ens._set_models([m.to(dev).eval() for m in models], dev)
         if lexicon is not None:
             from chinukpipa.htr.data import vocab
+
             ens.v = vocab()
             ens._set_candidates(lexicon, extra_lexicons)
         return ens
 
     def _set_models(self, models, dev) -> None:
         import torch
+
         from chinukpipa.htr.model import greedy_decode
+
         self.torch, self.greedy = torch, greedy_decode
         self.dev = dev
         self.models = models
-        self.C = models[0].out.out_features      # number of classes, the CTC blank included
+        self.C = models[0].out.out_features  # number of classes, the CTC blank included
 
     def _set_candidates(self, lexicon: str, extra: Sequence[str] = ()) -> None:
         """Word list: the A/B headwords of the lexicon as token strings (same selection as read_page.Reader). A row of
@@ -133,6 +143,7 @@ class Ensemble:
         rows of the `extra` word lists (same columns, same selection) come after those of the main one."""
         torch = self.torch
         from chinukpipa.translit import latin_to_tokens, load_tokens
+
         idx = {t: i + 1 for i, t in enumerate(self.v)}
         heads: dict[str, list[str]] = {}
         vs = set(self.v)
@@ -140,22 +151,25 @@ class Ensemble:
             with open(path, encoding="utf-8") as f:
                 header = f.readline().rstrip("\n").split("\t")
                 hi, ci = header.index("headword"), header.index("best_conf")
-                ti = header.index("tokens") if "tokens" in header else None   # optional: tokens given directly
+                ti = header.index("tokens") if "tokens" in header else None  # optional: tokens given directly
                 for line in f:
                     c = line.rstrip("\n").split("\t")
                     if c[ci] not in ("A", "B"):
                         continue
                     try:
-                        toks = c[ti].split() if ti is not None and ti < len(c) and c[ti].strip() \
+                        toks = (
+                            c[ti].split()
+                            if ti is not None and ti < len(c) and c[ti].strip()
                             else latin_to_tokens(c[hi])
+                        )
                     except ValueError:
                         continue
                     if toks and all(t in vs for t in toks):
                         heads.setdefault(" ".join(toks), []).append(c[hi])
         self.keys, self.heads = list(heads), heads
         tg = [[idx[t] for t in k.split()] for k in self.keys]
-        self.token_class, self.cand_classes = idx, tg       # token -> class index; each candidate as class indices
-        self._pair_index = None                              # built on first use (see pair_index)
+        self.token_class, self.cand_classes = idx, tg  # token -> class index; each candidate as class indices
+        self._pair_index: twoword.DeletionIndex | None = None  # built on first use (see pair_index)
         self.N = len(tg)
         self.tflat = torch.tensor([x for t in tg for x in t], dtype=torch.long, device=self.dev)
         self.tlen = torch.tensor([len(t) for t in tg], dtype=torch.long, device=self.dev)
@@ -206,7 +220,7 @@ class Ensemble:
         b = torch.zeros(B, device=self.dev)
         mask = (torch.arange(outs[0].shape[0], device=self.dev)[:, None] < T.to(self.dev)[None]).float()
         for lp in outs:
-            mx, arg = lp.exp().max(-1)                       # t, B
+            mx, arg = lp.exp().max(-1)  # t, B
             a += (mx * mask).sum(0) / mask.sum(0)
             nb = mask * (arg != 0).float()
             b += torch.where(nb.sum(0) > 0, (mx * nb).sum(0) / nb.sum(0).clamp(min=1), torch.zeros_like(a))
@@ -226,9 +240,15 @@ class Ensemble:
                 n = len(ids)
                 x = lp[:, ids.repeat_interleave(self.N), :]
                 loss = torch.nn.functional.ctc_loss(
-                    x, self.tflat.repeat(n), Td[ids].repeat_interleave(self.N), self.tlen.repeat(n),
-                    blank=0, reduction="none", zero_infinity=False)
-                tot[s:s + n] += loss.view(n, self.N)
+                    x,
+                    self.tflat.repeat(n),
+                    Td[ids].repeat_interleave(self.N),
+                    self.tlen.repeat(n),
+                    blank=0,
+                    reduction="none",
+                    zero_infinity=False,
+                )
+                tot[s : s + n] += loss.view(n, self.N)
         tot /= len(outs)
         return torch.where(torch.isfinite(tot), tot, torch.full_like(tot, float("inf")))
 
@@ -267,10 +287,10 @@ class Ensemble:
             neg = torch.where(fin, -sc, torch.full_like(sc, -float("inf")))
             logz = torch.logsumexp(neg, 1)
             vals, order = torch.topk(sc, min(k, self.N), dim=1, largest=False)
-            frees = [[self.greedy(lp[: int(T[i]), i:i + 1])[0] for lp in outs] for i in range(len(arrs))]
+            frees = [[self.greedy(lp[: int(T[i]), i : i + 1])[0] for lp in outs] for i in range(len(arrs))]
             # free_best: of the models' own free readings, the one with the lowest mean CTC loss under the ensemble
             # (comparable with the word-list scores; used to decide when a word is probably not in the list)
-            fbest = []
+            fbest: list[tuple[list[int], float] | None] = []
             for i in range(len(arrs)):
                 seqs = []
                 for fr in frees[i]:
@@ -283,37 +303,68 @@ class Ensemble:
                 tg = torch.tensor([x for s_ in seqs for x in s_], dtype=torch.long, device=self.dev)
                 tl = torch.tensor([len(s_) for s_ in seqs], dtype=torch.long, device=self.dev)
                 il = torch.full((n,), Ti, dtype=torch.long, device=self.dev)
-                loss = sum(torch.nn.functional.ctc_loss(lp[:Ti, i:i + 1].expand(Ti, n, lp.shape[-1]), tg, il, tl,
-                                                        blank=0, reduction="none") for lp in outs) / len(outs)
+                loss = sum(
+                    torch.nn.functional.ctc_loss(
+                        lp[:Ti, i : i + 1].expand(Ti, n, lp.shape[-1]), tg, il, tl, blank=0, reduction="none"
+                    )
+                    for lp in outs
+                ) / len(outs)
                 j = int(loss.argmin())
                 fbest.append((seqs[j], float(loss[j])))
             pairs = None
             if pair_penalty is not None:
                 pairs = [self._pair_losses(outs, int(T[i]), i, frees[i]) for i in range(len(arrs))]
-                logz = torch.stack([torch.logsumexp(torch.cat([neg[i], torch.tensor(
-                    [-(x + pair_penalty) for _, _, x in pairs[i]], dtype=neg.dtype, device=self.dev)]), 0)
-                    for i in range(len(arrs))])
+                logz = torch.stack(
+                    [
+                        torch.logsumexp(
+                            torch.cat(
+                                [
+                                    neg[i],
+                                    torch.tensor(
+                                        [-(x + pair_penalty) for _, _, x in pairs[i]], dtype=neg.dtype, device=self.dev
+                                    ),
+                                ]
+                            ),
+                            0,
+                        )
+                        for i in range(len(arrs))
+                    ]
+                )
             vals, order, logz = vals.cpu().tolist(), order.cpu().tolist(), logz.cpu().tolist()
         rows = []
         for i in range(len(arrs)):
             f0 = [self.v[j - 1] for j in frees[i][0]]
             top = []
-            for s, j in zip(vals[i], order[i]):
+            for s, j in zip(vals[i], order[i], strict=True):
                 key = self.keys[j]
                 ok = math.isfinite(s)
-                top.append({"headword": self.heads[key][0], "also": self.heads[key][1:4], "tokens": key,
-                            "score": round(s, 3) if ok else None,
-                            "p_rel": round(math.exp(-s - logz[i]), 4) if ok and math.isfinite(logz[i]) else 0.0})
-            if pairs is not None:
+                top.append(
+                    {
+                        "headword": self.heads[key][0],
+                        "also": self.heads[key][1:4],
+                        "tokens": key,
+                        "score": round(s, 3) if ok else None,
+                        "p_rel": round(math.exp(-s - logz[i]), 4) if ok and math.isfinite(logz[i]) else 0.0,
+                    }
+                )
+            if pairs is not None and pair_penalty is not None:
                 top = self._merged_top(vals[i], order[i], pairs[i], pair_penalty, logz[i], k)
-            row = {"free_tokens": " ".join(f0), "free_roman": self.to_roman(f0),
-                   "free_models_agree": all(fr == frees[i][0] for fr in frees[i]),
-                   "confidence": round(conf[i], 4), "confidence_nonblank": round(conf_nb[i], 4),
-                   "frames": int(T[i]), "top5": top,
-                   "free_best": None if fbest[i] is None else {
-                       "tokens": " ".join(self.v[j - 1] for j in fbest[i][0]),
-                       "roman": self.to_roman([self.v[j - 1] for j in fbest[i][0]]),
-                       "score": round(fbest[i][1], 3)}}
+            row = {
+                "free_tokens": " ".join(f0),
+                "free_roman": self.to_roman(f0),
+                "free_models_agree": all(fr == frees[i][0] for fr in frees[i]),
+                "confidence": round(conf[i], 4),
+                "confidence_nonblank": round(conf_nb[i], 4),
+                "frames": int(T[i]),
+                "top5": top,
+                "free_best": None
+                if (fb := fbest[i]) is None
+                else {
+                    "tokens": " ".join(self.v[j - 1] for j in fb[0]),
+                    "roman": self.to_roman([self.v[j - 1] for j in fb[0]]),
+                    "score": round(fb[1], 3),
+                },
+            }
             if pairs is not None:
                 row["n_pair_proposals"] = len(pairs[i])
                 # the best list word's score, which is top5[0]["score"] without the option: stage C decides its
@@ -328,13 +379,20 @@ class Ensemble:
         torch = self.torch
         parts = []
         for s in range(0, len(seqs), chunk):
-            sub = seqs[s:s + chunk]
+            sub = seqs[s : s + chunk]
             n = len(sub)
             tg = torch.tensor([x for q in sub for x in q], dtype=torch.long, device=self.dev)
             tl = torch.tensor([len(q) for q in sub], dtype=torch.long, device=self.dev)
             il = torch.full((n,), Ti, dtype=torch.long, device=self.dev)
-            parts.append(sum(torch.nn.functional.ctc_loss(lp[:Ti, i:i + 1].expand(Ti, n, lp.shape[-1]), tg, il, tl,
-                                                          blank=0, reduction="none") for lp in outs) / len(outs))
+            parts.append(
+                sum(
+                    torch.nn.functional.ctc_loss(
+                        lp[:Ti, i : i + 1].expand(Ti, n, lp.shape[-1]), tg, il, tl, blank=0, reduction="none"
+                    )
+                    for lp in outs
+                )
+                / len(outs)
+            )
         return torch.cat(parts)
 
     def _pair_losses(self, outs, Ti: int, i: int, frees_i) -> list[tuple[int, int, float]]:
@@ -349,10 +407,10 @@ class Ensemble:
         seqs = []
         for ia, ib, _ in props:
             a, b = self.cand_classes[ia], self.cand_classes[ib]
-            seqs += [a + [space] + b, a + b]
+            seqs += [[*a, space, *b], a + b]
         loss = self._mean_ctc(outs, i, Ti, seqs).view(-1, 2).min(1).values
         loss = torch.where(torch.isfinite(loss), loss, torch.full_like(loss, float("inf"))).tolist()
-        return [(ia, ib, x) for (ia, ib, _), x in zip(props, loss)]
+        return [(ia, ib, x) for (ia, ib, _), x in zip(props, loss, strict=True)]
 
     def _merged_top(self, vals, order, pairs, penalty: float, logz: float, k: int) -> list[dict]:
         """The k best readings of one word, list words and pairs together, as `top5` entries (see read_batch).
@@ -364,34 +422,47 @@ class Ensemble:
         penalty, which can fall a hair below a list word with the same written score (computed as in the
         experiments).
         `p_rel` is computed from the unrounded losses, as without pairs."""
+
         def r3(x: float) -> float:
             return round(x, 3) if math.isfinite(x) else x
 
-        raw_word = dict(zip(order, vals))
+        raw_word = dict(zip(order, vals, strict=True))
         raw_pair = {(ia, ib): x for ia, ib, x in pairs}
-        singles = [(r3(v), j) for v, j in zip(vals, order)]
-        top = []
-        for kind, ja, jb, loss, score in twoword.merge_ranked(singles, [(ia, ib, r3(x)) for ia, ib, x in pairs],
-                                                              penalty, k):
+        singles = [(r3(v), j) for v, j in zip(vals, order, strict=True)]
+        top: list[dict] = []
+        for kind, ja, jb, loss, score in twoword.merge_ranked(
+            singles, [(ia, ib, r3(x)) for ia, ib, x in pairs], penalty, k
+        ):
             ok = math.isfinite(score)
             raw = raw_word[ja] if kind == "word" else raw_pair[(ja, jb)] + penalty
             key = self.keys[ja]
+            entry: dict[str, Any]
             if kind == "word":
                 entry = {"headword": self.heads[key][0], "also": self.heads[key][1:4], "tokens": key}
             else:
+                assert jb is not None  # a pair always has a second word
                 key_b = self.keys[jb]
-                entry = {"headword": f"{self.heads[key][0]} + {self.heads[key_b][0]}", "also": [],
-                         "tokens": f"{key} {twoword.WORD_SPACE} {key_b}"}
-            entry.update({"score": round(score, 3) if ok else None,
-                          "p_rel": round(math.exp(-raw - logz), 4) if ok and math.isfinite(logz) else 0.0,
-                          "kind": kind, "loss": round(loss, 3) if ok else None})
+                entry = {
+                    "headword": f"{self.heads[key][0]} + {self.heads[key_b][0]}",
+                    "also": [],
+                    "tokens": f"{key} {twoword.WORD_SPACE} {key_b}",
+                }
+            entry.update(
+                {
+                    "score": round(score, 3) if ok else None,
+                    "p_rel": round(math.exp(-raw - logz), 4) if ok and math.isfinite(logz) else 0.0,
+                    "kind": kind,
+                    "loss": round(loss, 3) if ok else None,
+                }
+            )
             top.append(entry)
         return top
 
 
 def batches_by_width(arrs, max_batch: int, max_pixels: int):
     order = sorted(range(len(arrs)), key=lambda i: arrs[i].shape[1])
-    cur, w = [], 0
+    cur: list[int] = []
+    w = 0
     for i in order:
         wi = arrs[i].shape[1]
         if cur and (len(cur) >= max_batch or (len(cur) + 1) * max(w, wi) > max_pixels):
@@ -417,11 +488,19 @@ def main():
     ap.add_argument("--pages", required=True)
     ap.add_argument("--models", nargs="+", required=True)
     ap.add_argument("--lexicon", default=DEFAULT_LEXICON, help="word list TSV (default: %(default)s)")
-    ap.add_argument("--extra-lexicon", action="append", metavar="TSV",
-                    help="append the rows of this word list TSV to the main one (repeatable; experimental, v0.4)")
-    ap.add_argument("--pair-penalty", type=float, metavar="NATS",
-                    help="also propose two-word readings 'A _ B' and add NATS to their loss (experimental, v0.4; "
-                         "default: off). Use the same value in remerge")
+    ap.add_argument(
+        "--extra-lexicon",
+        action="append",
+        metavar="TSV",
+        help="append the rows of this word list TSV to the main one (repeatable; experimental, v0.4)",
+    )
+    ap.add_argument(
+        "--pair-penalty",
+        type=float,
+        metavar="NATS",
+        help="also propose two-word readings 'A _ B' and add NATS to their loss (experimental, v0.4; "
+        "default: off). Use the same value in remerge",
+    )
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--books", default="")
     ap.add_argument("--leaves", default="", help="only these leaves (comma list) of the selected books")
@@ -435,6 +514,7 @@ def main():
     ap.add_argument("--selftest", action="store_true", help="check batched reading against one-word reading")
     a = ap.parse_args()
     import torch
+
     if a.threads:
         torch.set_num_threads(a.threads)
     if a.device == "cuda" and not torch.cuda.is_available():
@@ -469,7 +549,7 @@ def main():
         if a.scale != "auto":
             scale, table = float(a.scale), None
         elif os.path.exists(calib_path) and not a.force:
-            cal = json.load(open(calib_path, encoding="utf-8"))
+            cal = read_json(calib_path)
             scale, table = cal["chosen_scale"], cal["table"]
         else:
             counts = [(p, int(np.load(p)["shapes"].shape[0])) for _, p in pages]
@@ -491,14 +571,37 @@ def main():
                         x, y = ens.confidence(outs, T)
                     ca += x
                     cb += y
-                table.append({"scale": s, "mean_max_prob": round(float(np.mean(ca)), 4),
-                              "mean_max_prob_nonblank": round(float(np.mean(cb)), 4), "n_words": len(ca)})
+                table.append(
+                    {
+                        "scale": s,
+                        "mean_max_prob": round(float(np.mean(ca)), 4),
+                        "mean_max_prob_nonblank": round(float(np.mean(cb)), 4),
+                        "n_words": len(ca),
+                    }
+                )
             scale = max(table, key=lambda r: r["mean_max_prob"])["scale"]
             with open(calib_path, "w", encoding="utf-8") as fh:
-                json.dump({"book": book, "chosen_scale": scale, "table": table,
-                           "rule": "highest mean per-frame max probability, sample seed 0"}, fh, indent=1)
-        print(json.dumps({"book": book, "scale": scale, "pages": len(todo),
-                          "calib": [(r["scale"], r["mean_max_prob"]) for r in table] if table else None}), flush=True)
+                json.dump(
+                    {
+                        "book": book,
+                        "chosen_scale": scale,
+                        "table": table,
+                        "rule": "highest mean per-frame max probability, sample seed 0",
+                    },
+                    fh,
+                    indent=1,
+                )
+        print(
+            json.dumps(
+                {
+                    "book": book,
+                    "scale": scale,
+                    "pages": len(todo),
+                    "calib": [(r["scale"], r["mean_max_prob"]) for r in table] if table else None,
+                }
+            ),
+            flush=True,
+        )
         nw = 0
         tasks = [(p, None, [scale]) for _, p in todo]
         for path, _, res, boxes, line, index in pool.imap(prep_task, tasks):
@@ -510,9 +613,9 @@ def main():
                 with torch.no_grad():
                     outs, T = ens.logps(arrs[:k])
                     dmax = 0.0
-                    for i, x in enumerate(arrs[:k]):     # reference: the model's own forward on the word alone
+                    for i, x in enumerate(arrs[:k]):  # reference: the model's own forward on the word alone
                         xt = torch.from_numpy(255 - x.astype(np.float32)).div(255.0)[None, None].to(ens.dev)
-                        for m, lp in zip(ens.models, outs):
+                        for m, lp in zip(ens.models, outs, strict=True):
                             ref = m(xt)[:, 0]
                             if ref.shape[0] != int(T[i]):
                                 dmax = float("inf")
@@ -521,27 +624,37 @@ def main():
                 print(json.dumps({"selftest_words": k, "max_logp_diff_vs_alone": dmax}), flush=True)
                 a.selftest = False
             for ix in batches_by_width(arrs, a.batch, a.batch * 320):
-                for i, r in zip(ix, ens.read_batch([arrs[i] for i in ix], pair_penalty=a.pair_penalty)):
+                for i, r in zip(ix, ens.read_batch([arrs[i] for i in ix], pair_penalty=a.pair_penalty), strict=True):
                     rows[i] = r
             words = []
             for i, r in enumerate(rows):
                 w = {"line": int(line[i]), "index": int(index[i]), "bbox": [int(v) for v in boxes[i]]}
                 w.update(r)
                 words.append(w)
-            used = {}           # what the options add to the file; with none of them the file is what it always was
+            used = {}  # what the options add to the file; with none of them the file is what it always was
             if a.extra_lexicon:
                 used["extra_lexicons"] = [os.path.basename(p) for p in a.extra_lexicon]
             if a.pair_penalty is not None:
                 used["pair_penalty"] = a.pair_penalty
-            out = {"item": book, "leaf": leaf, "scale": scale, "models": a.models, "n_candidates": ens.N, **used,
-                   "reading": "machine reading (CRNN ensemble), not checked by a person", "words": words}
+            out = {
+                "item": book,
+                "leaf": leaf,
+                "scale": scale,
+                "models": a.models,
+                "n_candidates": ens.N,
+                **used,
+                "reading": "machine reading (CRNN ensemble), not checked by a person",
+                "words": words,
+            }
             tmp = outp[leaf] + ".tmp"
             with open(tmp, "w", encoding="utf-8") as fh:
                 json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
             os.replace(tmp, outp[leaf])
             nw += len(words)
-            print(json.dumps({"page": f"{book}_{leaf}", "words": len(words),
-                              "sec": round(time.time() - t0, 1)}), flush=True)
+            print(
+                json.dumps({"page": f"{book}_{leaf}", "words": len(words), "sec": round(time.time() - t0, 1)}),
+                flush=True,
+            )
         summarize(book, a.out_dir, scale, table, time.time() - t0)
         print(json.dumps({"book_done": book, "words": nw, "sec": round(time.time() - t0, 1)}), flush=True)
     pool.close()
@@ -555,7 +668,7 @@ def summarize(book: str, out_dir: str, scale, table, sec: float) -> None:
     for p in glob.glob(os.path.join(out_dir, f"{book}_*_read.json")):
         if book_of(p.replace("_read.json", "_words.npz"))[0] != book:
             continue
-        rows += json.load(open(p, encoding="utf-8"))["words"]
+        rows += read_json(p)["words"]
     if not rows:
         return
     agree = np.mean([r["free_models_agree"] for r in rows])
@@ -567,12 +680,19 @@ def summarize(book: str, out_dir: str, scale, table, sec: float) -> None:
         if r["top5"]:
             heads[r["top5"][0]["headword"]] = heads.get(r["top5"][0]["headword"], 0) + 1
     top = sorted(heads.items(), key=lambda x: -x[1])[:100]
-    s = {"book": book, "words": len(rows), "scale": scale, "calibration": table,
-         "free_models_agree": round(float(agree), 4), "free_equals_top1": round(float(same), 4),
-         "top1_p_rel_quantiles": {q: round(float(np.quantile(prel, q)), 4) for q in (0.1, 0.25, 0.5, 0.75, 0.9)},
-         "confidence_quantiles": {q: round(float(np.quantile(conf, q)), 4) for q in (0.1, 0.5, 0.9)},
-         "top1_headwords": top, "seconds_last_run": round(sec, 1),
-         "note": "machine readings; no person has checked them"}
+    s = {
+        "book": book,
+        "words": len(rows),
+        "scale": scale,
+        "calibration": table,
+        "free_models_agree": round(float(agree), 4),
+        "free_equals_top1": round(float(same), 4),
+        "top1_p_rel_quantiles": {q: round(float(np.quantile(prel, q)), 4) for q in (0.1, 0.25, 0.5, 0.75, 0.9)},
+        "confidence_quantiles": {q: round(float(np.quantile(conf, q)), 4) for q in (0.1, 0.5, 0.9)},
+        "top1_headwords": top,
+        "seconds_last_run": round(sec, 1),
+        "note": "machine readings; no person has checked them",
+    }
     with open(os.path.join(out_dir, f"{book}_book.json"), "w", encoding="utf-8") as fh:
         json.dump(s, fh, ensure_ascii=False, indent=1)
 
@@ -580,11 +700,12 @@ def summarize(book: str, out_dir: str, scale, table, sec: float) -> None:
 if __name__ == "__main__":
     main()
     sys.stdout.flush()
-    if os.name == "nt":
+    if sys.platform == "win32":
         # Some Windows CUDA installs crash while unloading libraries at exit, after the work is done. Every output
         # is written and closed by now, so end the process at once (same as htr/train.py's exit_now).
         import ctypes
+
         k = ctypes.windll.kernel32
-        k.GetCurrentProcess.restype = ctypes.c_void_p          # a HANDLE is pointer-sized: without these two
-        k.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]   # lines ctypes passes a 32-bit integer
+        k.GetCurrentProcess.restype = ctypes.c_void_p  # a HANDLE is pointer-sized: without these two
+        k.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]  # lines ctypes passes a 32-bit integer
         k.TerminateProcess(k.GetCurrentProcess(), 0)

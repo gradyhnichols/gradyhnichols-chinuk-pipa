@@ -31,13 +31,15 @@ each of the k words then counts right in every measure (`top1`, `top5`, `free`, 
 file only a one-box unit can be covered by an output word. `match` and `split` units are scored exactly as before, and
 so is everything else when the option is not given.
 """
+
 from __future__ import annotations
 
 import argparse
 import csv
 import json
+from typing import Any
 
-MARGINS = (-2, 0, 1, 2, 3, 4, 6, 8, 1e9)   # 1e9: never use the free reading when the list has an answer
+MARGINS = (-2, 0, 1, 2, 3, 4, 6, 8, 1e9)  # 1e9: never use the free reading when the list has an answer
 
 
 def load_alignment(path: str) -> list[dict]:
@@ -49,7 +51,7 @@ def percent(v: int, n: int) -> str:
     return f"{v}/{n} = {100 * v / n:.1f}%"
 
 
-MERGE_KINDS = ("merge", "merge+split")    # unit kinds that hold several Roman words
+MERGE_KINDS = ("merge", "merge+split")  # unit kinds that hold several Roman words
 
 
 def scored_items(al: list[dict], merge_rule: bool = False) -> list[tuple[dict, int, str]]:
@@ -80,7 +82,7 @@ def hybrid_right(w: dict, ref: str, margin: float) -> bool:
     fb = w.get("free_best")
     if fb and (not t1 or t1["score"] is None or fb["score"] + margin < t1["score"]):
         return fb["tokens"] == ref
-    return bool(t1) and t1["tokens"] == ref
+    return bool(t1 and t1["tokens"] == ref)
 
 
 def score_read(al: list[dict], d: dict, margins=MARGINS, merge_rule: bool = False) -> dict:
@@ -96,17 +98,17 @@ def score_read(al: list[dict], d: dict, margins=MARGINS, merge_rule: bool = Fals
             continue
         ln, ix = (int(x) for x in r["main_box"].split("."))
         w = words.get((ln, ix))
-        if w is None:          # box not classed as a word by the segmenter: no reading
+        if w is None:  # box not classed as a word by the segmenter: no reading
             continue
         t1 = w["top5"][0] if w["top5"] else None
-        res["top1"] += k * (bool(t1) and t1["tokens"] == ref)
+        res["top1"] += k * bool(t1 and t1["tokens"] == ref)
         res["top5"] += k * any(t["tokens"] == ref for t in w["top5"])
         res["free"] += k * (w["free_tokens"] == ref)
         fb = w.get("free_best")
-        res["free_best"] += k * (bool(fb) and fb["tokens"] == ref)
+        res["free_best"] += k * bool(fb and fb["tokens"] == ref)
         for m in hyb:
             hyb[m] += k * hybrid_right(w, ref, m)
-    out = {k: percent(v, n) for k, v in res.items()}
+    out: dict[str, Any] = {k: percent(v, n) for k, v in res.items()}
     out["hybrid"] = {str(m): percent(v, n) for m, v in hyb.items()}
     return out
 
@@ -126,18 +128,18 @@ def score_merged(al: list[dict], d: dict, margins=MARGINS, merge_rule: bool = Fa
         w = by_boxes.get(frozenset(r["box_ids"].split("+")))
         if r["unit_kind"] == "match" and w is None and r["main_box"] in owner:
             wrong_join += 1
-        if w is None or r["unit_kind"] not in scorable:   # a box that holds two words is never right
+        if w is None or r["unit_kind"] not in scorable:  # a box that holds two words is never right
             continue
         t1 = w["top5"][0] if w["top5"] else None
-        ok = bool(t1) and t1["tokens"] == ref
+        ok = bool(t1 and t1["tokens"] == ref)
         res["top1"] += k * ok
         kinds[r["unit_kind"]] = kinds.get(r["unit_kind"], 0) + k * ok
         res["top5"] += k * any(t["tokens"] == ref for t in w["top5"])
         fb = w.get("free_best")
-        res["free_best"] += k * (bool(fb) and fb["tokens"] == ref)
+        res["free_best"] += k * bool(fb and fb["tokens"] == ref)
         for m in hyb:
             hyb[m] += k * hybrid_right(w, ref, m)
-    out = {k: percent(v, n) for k, v in res.items()}
+    out: dict[str, Any] = {k: percent(v, n) for k, v in res.items()}
     out["right_by_unit_kind"] = kinds
     out["single_words_lost_to_wrong_joins"] = wrong_join
     out["joins"] = d["joins"]
@@ -163,12 +165,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("alignment", help="alignment TSV")
     ap.add_argument("readings", nargs="+", help="<stem>_read.json (stage B) or <stem>_merged.json (stage C) files")
-    ap.add_argument("--margins", type=parse_margins, default=MARGINS,
-                    help="comma list of margins for the hybrid reading (default: %s)" % ",".join(map(str, MARGINS)))
-    ap.add_argument("--merge-rule", action="store_true",
-                    help="also count the units that hold several Roman words (merge, merge+split) as right when one "
-                         "output word covers exactly their boxes and reads as the words joined by ' _ ' "
-                         "(experimental, v0.4)")
+    ap.add_argument(
+        "--margins",
+        type=parse_margins,
+        default=MARGINS,
+        help="comma list of margins for the hybrid reading (default: {})".format(",".join(map(str, MARGINS))),
+    )
+    ap.add_argument(
+        "--merge-rule",
+        action="store_true",
+        help="also count the units that hold several Roman words (merge, merge+split) as right when one "
+        "output word covers exactly their boxes and reads as the words joined by ' _ ' "
+        "(experimental, v0.4)",
+    )
     a = ap.parse_args()
     al = load_alignment(a.alignment)
     if not al:

@@ -6,6 +6,7 @@ deskew angle), OCR/lexicon candidates for the Roman word and gloss. Proposals mu
 against the images before they become ground truth (in v0.1 this review was done by AI models; see
 data/gt/README.md).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -15,7 +16,7 @@ import os
 
 import pytesseract
 
-from chinukpipa.gt.vocab_pages import load_ia_page, deskew, segment_page
+from chinukpipa.gt.vocab_pages import deskew, load_ia_page, segment_page
 from chinukpipa.translit import normalize_latin
 
 
@@ -65,10 +66,19 @@ def harvest(item_dir, pages, out_jsonl, crops_dir, lexicon_tsv):
                     c.save(os.path.join(crops_dir, f"{rid}_{k}.png"))
                     crops[k] = c
                 lat_ocr, glo_ocr = _ocr(crops["latin"]), _ocr(crops["gloss"])
-                rec = dict(id=rid, ia_item=item, page_index=pg, deskew_deg=angle, page_size=list(im.size),
-                           bbox_latin=r.latin_bbox, bbox_shorthand=r.shorthand_bbox, bbox_gloss=r.gloss_bbox,
-                           latin_ocr=lat_ocr, gloss_ocr=glo_ocr,
-                           lexicon_candidates=best_match(lat_ocr, words) if lat_ocr else [])
+                rec = dict(
+                    id=rid,
+                    ia_item=item,
+                    page_index=pg,
+                    deskew_deg=angle,
+                    page_size=list(im.size),
+                    bbox_latin=r.latin_bbox,
+                    bbox_shorthand=r.shorthand_bbox,
+                    bbox_gloss=r.gloss_bbox,
+                    latin_ocr=lat_ocr,
+                    gloss_ocr=glo_ocr,
+                    lexicon_candidates=best_match(lat_ocr, words) if lat_ocr else [],
+                )
                 out.write(json.dumps(rec, ensure_ascii=False) + "\n")
                 n += 1
     return n
@@ -76,8 +86,12 @@ def harvest(item_dir, pages, out_jsonl, crops_dir, lexicon_tsv):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("item_dir"); ap.add_argument("pages"); ap.add_argument("out_jsonl")
+    ap.add_argument("item_dir")
+    ap.add_argument("pages")
+    ap.add_argument("out_jsonl")
     ap.add_argument("--crops", required=True)
-    ap.add_argument("--lexicon", default=os.path.join(os.path.dirname(__file__), "..", "..", "data", "lexicon", "lexicon.tsv"))
+    ap.add_argument(
+        "--lexicon", default=os.path.join(os.path.dirname(__file__), "..", "..", "data", "lexicon", "lexicon.tsv")
+    )
     a = ap.parse_args()
     print(harvest(a.item_dir, [int(x) for x in a.pages.split(",")], a.out_jsonl, a.crops, a.lexicon), "rows")

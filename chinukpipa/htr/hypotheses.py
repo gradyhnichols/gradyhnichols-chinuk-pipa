@@ -11,6 +11,7 @@ words is a lead worth checking by eye. It is not proof. A deletion can win simpl
 small sign, so the "control" rows (deleting one sign that the rules have no reason to doubt) give a base rate
 for single deletions; hypotheses that delete several signs are not fully matched by them.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -26,6 +27,7 @@ from chinukpipa.htr.contexts import VOWELS, token_sources
 from chinukpipa.htr.data import RealDataset, encode, parse_scales, to_tensor, vocab
 from chinukpipa.htr.model import load_model
 from chinukpipa.htr.normalize import rescale
+from chinukpipa.jsonio import write_json
 
 
 def _drop_vowel_adjacent_i(src):
@@ -51,6 +53,7 @@ def _tsh(repl):
                 out.append(src[i])
                 i += 1
         return out
+
     return f
 
 
@@ -73,6 +76,7 @@ def _u_for_iu(src):
 
 def _old_rule(new_token, latins, old_tokens):
     """Undo a revised rule (2026-10-08): a `new_token` written with one of `latins` -> the old token sequence."""
+
     def f(src):
         out = []
         for s in src:
@@ -81,18 +85,24 @@ def _old_rule(new_token, latins, old_tokens):
             else:
                 out.append(s)
         return out
+
     return f
 
 
 def _drop_first(token, latin=None, consonant_context=False):
     """Control: drop the first `token` (optionally only one written with `latin` with no vowel letter on either
     side, which includes word-initial and word-final positions)."""
+
     def f(src):
         for k, t in enumerate(src):
-            if t[0] == token and (latin is None or t[1] == latin) and \
-                    (not consonant_context or (t[2] not in VOWELS and t[3] not in VOWELS)):
-                return src[:k] + src[k + 1:]
+            if (
+                t[0] == token
+                and (latin is None or t[1] == latin)
+                and (not consonant_context or (t[2] not in VOWELS and t[3] not in VOWELS))
+            ):
+                return src[:k] + src[k + 1 :]
         return src
+
     return f
 
 
@@ -121,8 +131,14 @@ HYPOTHESES = {
 @torch.no_grad()
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--fold", nargs="+", action="append", required=True, metavar=("SEED", "MODEL"),
-                    help="a split seed followed by the model files trained without its test words")
+    ap.add_argument(
+        "--fold",
+        nargs="+",
+        action="append",
+        required=True,
+        metavar=("SEED", "MODEL"),
+        help="a split seed followed by the model files trained without its test words",
+    )
     ap.add_argument("--crops", required=True)
     ap.add_argument("--real", nargs="+", default=["data/gt/vocab_annotations.jsonl"])
     ap.add_argument("--real-scales")
@@ -156,7 +172,7 @@ def main():
                 continue
             arr = np.asarray(im.convert("L"))
             xs = [to_tensor(im) if s == 1 else to_tensor(Image.fromarray(rescale(arr, s))) for s in tta]
-            seqs = [toks] + list(alts.values())
+            seqs = [toks, *alts.values()]
             targets = [torch.tensor(encode(s, v)) for s in seqs]
             tot = torch.zeros(len(seqs))
             for m in models:
@@ -164,25 +180,41 @@ def main():
                     lp = m(x[None].to(device))
                     T = lp.shape[0]
                     n = len(seqs)
-                    loss = ctc(lp.expand(T, n, lp.shape[-1]), torch.cat(targets).to(device),
-                               torch.full((n,), T, dtype=torch.long), torch.tensor([len(t) for t in targets]))
+                    loss = ctc(
+                        lp.expand(T, n, lp.shape[-1]),
+                        torch.cat(targets).to(device),
+                        torch.full((n,), T, dtype=torch.long),
+                        torch.tensor([len(t) for t in targets]),
+                    )
                     tot += loss.cpu()
             tot /= len(models) * len(xs)
             for k, name in enumerate(alts, start=1):
-                results[name].append({"fold": seed, "id": rid, "latin": latin, "source": source,
-                                      "rule": " ".join(toks), "alt": " ".join(alts[name]),
-                                      "nll_rule": float(tot[0]), "nll_alt": float(tot[k])})
+                results[name].append(
+                    {
+                        "fold": seed,
+                        "id": rid,
+                        "latin": latin,
+                        "source": source,
+                        "rule": " ".join(toks),
+                        "alt": " ".join(alts[name]),
+                        "nll_rule": float(tot[0]),
+                        "nll_alt": float(tot[k]),
+                    }
+                )
     summary = {}
     for name, rows in results.items():
         fin = [r for r in rows if np.isfinite(r["nll_rule"]) or np.isfinite(r["nll_alt"])]
         wins = sum(r["nll_alt"] < r["nll_rule"] for r in fin)
         diffs = [r["nll_rule"] - r["nll_alt"] for r in fin if np.isfinite(r["nll_rule"]) and np.isfinite(r["nll_alt"])]
-        summary[name] = {"occurrences": len(fin), "distinct_words": len({r["latin"].lower() for r in fin}),
-                         "alt_wins": wins, "median_nll_gain_for_alt": float(np.median(diffs)) if diffs else None}
+        summary[name] = {
+            "occurrences": len(fin),
+            "distinct_words": len({r["latin"].lower() for r in fin}),
+            "alt_wins": wins,
+            "median_nll_gain_for_alt": float(np.median(diffs)) if diffs else None,
+        }
     print(json.dumps(summary, indent=1, ensure_ascii=False))
     if a.out:
-        json.dump({"summary": summary, "rows": results}, open(a.out, "w", encoding="utf-8"), indent=1,
-                  ensure_ascii=False)
+        write_json({"summary": summary, "rows": results}, a.out)
 
 
 if __name__ == "__main__":

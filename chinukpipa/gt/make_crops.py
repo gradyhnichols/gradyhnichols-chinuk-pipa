@@ -9,6 +9,7 @@ Each annotation stores the page index inside <item>_orig_jp2.tar, the deskew ang
 boxes in that frame's pixel coordinates (`frame`: {"deskew_deg"}, {"affine", "size"} or {"perspective", "size"}). Rows with
 `"crop_clean": true` have ink touching the shorthand crop's border (parts of neighbouring rows) whitened.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -20,6 +21,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 from chinukpipa.gt.vocab_pages import binarize, load_ia_page
+from chinukpipa.jsonio import read_jsonl
 
 
 def clear_border_ink(im: Image.Image) -> Image.Image:
@@ -43,26 +45,37 @@ def apply_frame(im: Image.Image, frame: dict) -> Image.Image:
     """Reproduce the page frame the boxes were drawn in: a deskew rotation, or a full affine or perspective map
     (PIL AFFINE / PERSPECTIVE coefficients mapping output pixels to source pixels, plus output size)."""
     if "affine" in frame:
-        return im.transform(tuple(frame["size"]), Image.AFFINE, data=tuple(frame["affine"]),
-                            resample=Image.BICUBIC, fillcolor=255)
+        return im.transform(
+            tuple(frame["size"]),
+            Image.Transform.AFFINE,
+            data=tuple(frame["affine"]),
+            resample=Image.Resampling.BICUBIC,
+            fillcolor=255,
+        )
     if "perspective" in frame:
-        return im.transform(tuple(frame["size"]), Image.PERSPECTIVE, data=tuple(frame["perspective"]),
-                            resample=Image.BICUBIC, fillcolor=255)
+        return im.transform(
+            tuple(frame["size"]),
+            Image.Transform.PERSPECTIVE,
+            data=tuple(frame["perspective"]),
+            resample=Image.Resampling.BICUBIC,
+            fillcolor=255,
+        )
     a = frame.get("deskew_deg", 0.0)
     if abs(a) >= 0.05:
-        return im.rotate(a, resample=Image.BICUBIC, fillcolor=255)
+        return im.rotate(a, resample=Image.Resampling.BICUBIC, fillcolor=255)
     return im
 
 
 def make_crops(jsonl: str, corpus_dir: str, out_dir: str, fields=("shorthand", "latin", "gloss"), pad: int = 6):
     os.makedirs(out_dir, exist_ok=True)
-    rows = [json.loads(l) for l in open(jsonl, encoding="utf-8")]
-    pages, framed = {}, {}
+    rows = read_jsonl(jsonl)
+    pages: dict = {}
+    framed: dict = {}
     n = 0
     for r in rows:
         page = (r["ia_item"], r["page_index"])
         frame = r.get("frame") or {"deskew_deg": r.get("deskew_deg", 0.0)}
-        key = (page, json.dumps(frame, sort_keys=True))     # one page can carry rows in different frames
+        key = (page, json.dumps(frame, sort_keys=True))  # one page can carry rows in different frames
         if key not in framed:
             if page not in pages:
                 pages.clear()
@@ -85,6 +98,8 @@ def make_crops(jsonl: str, corpus_dir: str, out_dir: str, fields=("shorthand", "
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("jsonl"); ap.add_argument("corpus_dir"); ap.add_argument("out_dir")
+    ap.add_argument("jsonl")
+    ap.add_argument("corpus_dir")
+    ap.add_argument("out_dir")
     a = ap.parse_args()
     print(make_crops(a.jsonl, a.corpus_dir, a.out_dir), "crops written")

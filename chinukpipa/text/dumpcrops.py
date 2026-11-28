@@ -3,6 +3,7 @@ line/index as the rows of <stem>_read.json), plus a contact sheet per text line.
 
     python -m chinukpipa.text.dumpcrops PAGE_words.npz OUT_DIR [--lines 1-20]
 """
+
 import argparse
 import os
 
@@ -25,16 +26,16 @@ def main():
     os.makedirs(a.out_dir, exist_ok=True)
     o = 0
     by_line = {}
-    for (h, w), ln, ix in zip(shapes, line, index):
+    for (h, w), ln, ix in zip(shapes, line, index, strict=True):
         n = int(h) * int(w)
-        arr = flat[o:o + n].reshape(int(h), int(w))
+        arr = flat[o : o + n].reshape(int(h), int(w))
         o += n
         if keep is not None and int(ln) not in keep:
             continue
         im = Image.fromarray(arr)
         im.save(os.path.join(a.out_dir, f"L{int(ln):02d}_W{int(ix):02d}.png"))
         by_line.setdefault(int(ln), []).append((int(ix), im))
-    for ln, items in by_line.items():   # one strip per line: crops left to right with their index above
+    for ln, items in by_line.items():  # one strip per line: crops left to right with their index above
         items.sort()
         H = max(im.height for _, im in items) + 22
         W = sum(im.width + 12 for _, im in items) + 12
