@@ -36,7 +36,6 @@ documented as such in ``data/lexicon/sources.yaml``.
 from __future__ import annotations
 
 import csv
-import heapq
 import os
 import re
 import sys

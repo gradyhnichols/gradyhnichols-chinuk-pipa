@@ -16,7 +16,8 @@ that exists, and to help check the spelling-to-sign rules. It is not a working O
   are about 3 pixels wide and its paper is white.
 - **Training** (`train.py`): batches mix synthetic and real words (40% real in the runs below).
 - **Evaluation** (`evaluate.py`): on real words held out *by word* (a word in the test set never appears in
-  training, as a real image or as a synthetic one). Two readings are scored:
+  training, as a real image or as a synthetic one; since v0.4.1 this also holds for a test word written with
+  another Roman spelling, see "Look-alike leak" below). Two readings are scored:
   - *free reading*: the model's own token sequence, scored as token error rate (TER: edits needed to turn the
     reading into the rule tokens, divided by the number of rule tokens) and as exact-word accuracy;
   - *word-list reading*: every candidate from the word list (about 1,600 words, including the test words) is
@@ -24,6 +25,19 @@ that exists, and to help check the spelling-to-sign rules. It is not a working O
     known vocabulary", which is easier than open reading.
 
 ## Results so far
+
+### Look-alike leak (found November 28, 2026; fixed in v0.4.1, not yet re-measured)
+
+The split is made on the Roman spelling, but the recognizer learns and is scored on the sign tokens. Two
+spellings can give the same tokens (`ya'ka` in the 1898 list and `Iaka` in the 1892 list are both `E A K A`), so
+a test word could reach training as a real image under its other spelling: on split `v0`, `ya'ka` was a test word
+while two images of `Iaka` were training words. Synthetic renderings were already
+filtered by tokens; real training words were not. Over splits `v0` … `v4`, 23 of the 472 test words of the 1892
+and 1898 lists (5%) had their tokens among the real training words, and 40 (8%) in the runs that also trained on
+the 1924 rows (`tests/test_split.py` counts them). Every number below was made before the fix and is somewhat
+optimistic for those words. Since v0.4.1 the training side drops these rows (34 rows over the five splits without
+the 1924 rows, 89 with them; `train.py` prints the count); the test sets are unchanged, so new runs compare
+item by item with the old ones. `--keep-lookalikes` is not offered: to reproduce an old run, check out v0.4.0.
 
 ### With the revised spelling rules (October 8, 2026)
 

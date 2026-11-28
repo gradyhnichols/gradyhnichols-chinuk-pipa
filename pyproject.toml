@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chinukpipa"
-version = "0.4.0"
+version = "0.4.1"
 description = "Open tools toward reading Chinuk Pipa, the Duployan shorthand of Chinuk Wawa (Chinook Jargon)"
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -21,3 +21,14 @@ test = ["pytest"]
 
 [tool.setuptools.packages.find]
 include = ["chinukpipa*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# errors only for now: syntax errors and pyflakes (unused names, undefined names). Widen one family at a time.
+select = ["E9", "F"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

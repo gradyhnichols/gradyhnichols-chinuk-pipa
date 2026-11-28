@@ -95,3 +95,27 @@ def test_uint8_batches_equal_float_batches(tmp_path):
     Xq = collate([q[i] for i in range(6)])[0]
     assert Xq.dtype == torch.uint8
     assert torch.allclose(as_float(Xq), Xf, atol=1e-6)
+
+
+def test_real_training_side_drops_lookalikes_of_test_words(tmp_path):
+    """A training row spelled differently from a test row but with the same tokens is the test word again."""
+    import json
+
+    from chinukpipa.htr.data import RealDataset
+    v = vocab()
+    rows = [{"id": "t", "latin": "a'yas", "tokens_rule": "A E A S", "language": "chn", "source": "LJ1898"},
+            {"id": "r", "latin": "ayass", "tokens_rule": "A E A S", "language": "chn", "source": "LJ1892"}]
+    gt = tmp_path / "gt.jsonl"
+    gt.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    crops = tmp_path / "crops"
+    crops.mkdir()
+    for r in rows:
+        a = np.full((40, 80), 255, np.uint8)
+        a[15:25, 10:70] = 0
+        Image.fromarray(a).save(crops / f"{r['id']}_shorthand.png")
+    test = RealDataset(str(gt), str(crops), v, split="test")
+    train = RealDataset(str(gt), str(crops), v, split="train")
+    kept = RealDataset(str(gt), str(crops), v, split="train", keep_lookalikes=True)
+    assert [it[2] for it in test.items] == ["t"]
+    assert train.items == [] and train.lookalikes_dropped == 1
+    assert [it[2] for it in kept.items] == ["r"]

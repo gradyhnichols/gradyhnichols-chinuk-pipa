@@ -12,7 +12,7 @@ from PIL import Image
 from torch.utils.data import ConcatDataset, Dataset, Sampler, Subset, get_worker_info
 
 from chinukpipa.htr.normalize import normalize, rescale, stretch_contrast, stroke_width
-from chinukpipa.split import split_of, word_key  # noqa: F401  (re-exported)
+from chinukpipa.split import held_out_tokens, is_lookalike, row_tokens, split_of, word_key  # noqa: F401  (re-exported)
 from chinukpipa.translit import load_tokens
 
 HEIGHT = 64
@@ -242,32 +242,44 @@ class RealDataset(Dataset):
     Labels are `tokens_verified` when present, else `tokens_rule` (rule-derived: a hypothesis).
     `scales` maps a source id (e.g. LJ1892) to a calibration multiplier passed to normalize(). Rows with
     `copy_of` (the same writing in another copy of the edition, see chinukpipa/gt/register_copy.py) are scaled
-    exactly like their original, and are left out of the test split unless copies_in_test=True."""
+    exactly like their original, and are left out of the test split unless copies_in_test=True.
+
+    With split="train", rows whose tokens equal a test row's tokens (the same written word under another Roman
+    spelling, see chinukpipa/split.py) are dropped unless keep_lookalikes=True; `lookalikes_dropped` counts them.
+    The test side is the same either way. Before v0.4.1 they were kept: over splits v0-v4, 23 of the 472 test
+    words of the 1892 and 1898 lists (5%) had their tokens among the training words, and 40 (8%) once the 1924
+    rows were also trained on (counted by tests/test_split.py)."""
 
     def __init__(self, jsonl, crops_dir: str, v: list[str], split: str | None = None,
                  augment_p: float = 0.0, seed: int = 0, scales: dict[str, float] | None = None,
-                 scale_aug: float = 0.0, copies_in_test: bool = False, split_seed: str = "v0", u8: bool = False):
+                 scale_aug: float = 0.0, copies_in_test: bool = False, split_seed: str = "v0", u8: bool = False,
+                 keep_lookalikes: bool = False):
         self.v, self.augment_p, self.rng, self.scale_aug = v, augment_p, random.Random(seed), scale_aug
         self.u8 = u8
         scales = scales or {}
         paths = [jsonl] if isinstance(jsonl, str) else list(jsonl)
-        self.items = []
+        rows = []
         for path in paths:
-            if not os.path.exists(path):
+            if os.path.exists(path):
+                rows += [json.loads(line) for line in open(path, encoding="utf-8")]
+        test_tokens = held_out_tokens(rows, seed=split_seed) if split == "train" and not keep_lookalikes else set()
+        self.items = []
+        self.lookalikes_dropped = 0
+        for r in rows:
+            toks = row_tokens(r)
+            if r.get("language") != "chn" or not toks:
                 continue
-            for line in open(path, encoding="utf-8"):
-                r = json.loads(line)
-                toks = r.get("tokens_verified") or r.get("tokens_rule")
-                if r.get("language") != "chn" or not toks:
-                    continue
-                if split and split_of(r["latin"], seed=split_seed) != split:
-                    continue
-                if split == "test" and r.get("copy_of") and not copies_in_test:
-                    continue
-                if any(t not in v for t in toks.split()):
-                    continue
-                im = _normalized_crop(crops_dir, r["id"], r.get("copy_of"), scales.get(r["source"], 1.0))
-                self.items.append((im, toks.split(), r["id"], r["latin"], r["source"]))
+            if split and split_of(r["latin"], seed=split_seed) != split:
+                continue
+            if test_tokens and is_lookalike(r, test_tokens, seed=split_seed):
+                self.lookalikes_dropped += 1
+                continue
+            if split == "test" and r.get("copy_of") and not copies_in_test:
+                continue
+            if any(t not in v for t in toks.split()):
+                continue
+            im = _normalized_crop(crops_dir, r["id"], r.get("copy_of"), scales.get(r["source"], 1.0))
+            self.items.append((im, toks.split(), r["id"], r["latin"], r["source"]))
 
     def __len__(self):
         return len(self.items)

@@ -26,6 +26,7 @@ import sys
 import time
 from functools import partial
 
+import numpy as np
 import torch
 from torch.utils.data import BatchSampler, DataLoader, Subset, WeightedRandomSampler
 
@@ -33,6 +34,7 @@ from chinukpipa.htr.data import (BucketBatchSampler, MixDataset, RealDataset, Sy
                                  dataset_widths, parse_scales, seed_worker, split_of, vocab)
 from chinukpipa.htr.gpu_aug import augment_batch
 from chinukpipa.htr.model import CRNN, greedy_decode
+from chinukpipa.provenance import run_provenance
 
 
 def edit_distance(a, b):
@@ -130,7 +132,8 @@ def build_data(a, v, device):
         return " ".join(toks) in test_seqs or (not latin.startswith("~") and split_of(latin, seed=ss) == "test")
     parts, weights = [], []
     synth_val = None
-    info = {"real_train": len(real_train), "real_test": len(real_test), "synth": 0, "synth_excluded": 0}
+    info = {"real_train": len(real_train), "real_test": len(real_test), "synth": 0, "synth_excluded": 0,
+            "real_train_lookalikes_dropped": real_train.lookalikes_dropped}
     a.synth = expand_dirs(a.synth)
     if a.synth:
         synth = SynthDataset(a.synth, v, scale_aug=a.scale_aug, seed=a.seed, exclude=is_test_word, u8=True)
@@ -230,6 +233,7 @@ class Trainer:
 def main():
     a = build_parser().parse_args()
     random.seed(a.seed)
+    np.random.seed(a.seed)
     torch.manual_seed(a.seed)
     if a.threads:
         torch.set_num_threads(a.threads)
@@ -240,6 +244,10 @@ def main():
     tl, loaders, info = build_data(a, v, device)
     if a.synth:
         print(f"synthetic samples of held-out test words dropped: {info['synth_excluded']}", flush=True)
+    print(f"real training rows dropped as look-alikes of test words: {info['real_train_lookalikes_dropped']}", flush=True)
+    prov = run_provenance([*a.real, *(p for d in a.synth for p in glob.glob(os.path.join(d, "labels.tsv")))]
+                          + ([a.init] if a.init else []))
+    prov["device"] = torch.cuda.get_device_name(0) if device == "cuda" else "cpu"
     tr = Trainer(a, v, device, a.epochs * a.steps_per_epoch)
     log = []
     print(f"device={device} precision={tr.precision} vocab={len(v)} real_train={info['real_train']} "
@@ -264,7 +272,7 @@ def main():
         print(json.dumps({k: rec[k] for k in rec if k != "real_test_samples"}), flush=True)
         torch.save(tr.model.state_dict(), os.path.join(a.out, "model.pt"))
         with open(os.path.join(a.out, "metrics.json"), "w") as f:
-            json.dump({"args": vars(a), "vocab": v, "log": log}, f, indent=1)
+            json.dump({"args": vars(a), "vocab": v, "data": info, "provenance": prov, "log": log}, f, indent=1)
 
 
 def exit_now(code: int = 0) -> None:

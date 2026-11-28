@@ -25,6 +25,7 @@ from chinukpipa.htr.data import RealDataset, encode, parse_scales, to_tensor, vo
 from chinukpipa.htr.model import greedy_decode, load_model
 from chinukpipa.htr.normalize import rescale
 from chinukpipa.htr.train import edit_distance
+from chinukpipa.provenance import run_provenance
 from chinukpipa.translit import latin_to_tokens
 
 
@@ -118,7 +119,9 @@ def main():
                                  "lexicon_top5": sum(r["ref"] in r["top5"] for r in rs) / len(rs)}
     print(json.dumps(res))
     if a.out:
-        json.dump({"summary": res, "rows": rows}, open(a.out, "w"), indent=1)
+        prov = run_provenance([*a.real, *a.model, a.lexicon])
+        with open(a.out, "w", encoding="utf-8") as f:
+            json.dump({"summary": res, "rows": rows, "args": vars(a), "provenance": prov}, f, indent=1)
 
 
 if __name__ == "__main__":

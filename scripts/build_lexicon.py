@@ -24,7 +24,6 @@ Only the Python standard library is used.
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import importlib.util
 import os
@@ -1084,7 +1083,6 @@ def _p86_split(txt: str):
     head = squash(m.group("head")).strip(" .*'\"")
     pieces = _P86_FUSE.split(m.group("gloss"))
     out = [(bool(m.group("ditto")), head, pieces[0])]
-    rejoin = False
     for pc in pieces[1:]:
         mm = re.match(r"^(?P<h>[^,]+?),\s*(?P<g>.+)$", pc)
         if not mm or mm.group("h").split()[0] in _P86_PROPER:
@@ -1303,7 +1301,6 @@ def parse_demers1871(ctx: "Ctx") -> List[Rec]:
         if not words:
             continue
         cols, sp = column_lines(words, w, 2)
-        printed = pi - 13  # xml page 21 = printed page 15? (running numbers are OCR'd inconsistently)
         for ci, c in enumerate(cols):
             txt = ""
             for ln in c:
