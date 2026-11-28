@@ -14,11 +14,11 @@ from __future__ import annotations
 import argparse
 import collections
 import glob
-import json
 import re
 
 from chinukpipa import translit as T
 from chinukpipa.htr.confusions import align
+from chinukpipa.jsonio import read_json
 
 VOWELS = set("aeiouy")
 
@@ -63,7 +63,7 @@ def main():
     skipped = 0
     for pattern in a.evals:
         for path in glob.glob(pattern) or [pattern]:
-            for r in json.load(open(path, encoding="utf-8"))["rows"]:
+            for r in read_json(path)["rows"]:
                 src = token_sources(r["latin"])
                 ref = r["ref"].split()
                 if [s[0] for s in src] != ref:

@@ -39,12 +39,14 @@ import os
 import numpy as np
 from PIL import Image
 
+from chinukpipa.jsonio import read_json, read_jsonl
+
 from . import DEFAULT_LEXICON
 from .twoword import edit_distance
 
 
 def load_rows(path: str) -> list[dict]:
-    return [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
+    return read_jsonl(path)
 
 
 def pack(rows_path: str, crops: str, out: str, book: str) -> None:
@@ -136,11 +138,11 @@ def st_label(latin: str | None) -> str | None:
 def score(
     rows_path: str, pages: str, read_dir: str, book: str, lexicon: str, st_labels: bool = False, extra_lexicons=()
 ) -> dict:
-    keys = json.load(open(os.path.join(pages, f"{book}_rows.json"), encoding="utf-8"))
+    keys = read_json(os.path.join(pages, f"{book}_rows.json"))
     readings = {}
     penalties = set()  # the --pair-penalty of the readings (None: not used; no key in the file)
     for p in glob.glob(os.path.join(read_dir, f"{book}_*_read.json")):
-        d = json.load(open(p, encoding="utf-8"))
+        d = read_json(p)
         penalties.add(d.get("pair_penalty"))
         for w in d["words"]:
             readings[(d["leaf"], w["line"])] = w
@@ -151,10 +153,9 @@ def score(
             "an option changes"
         )
     cand = lexicon_keys(lexicon, extra_lexicons)
-    n_read = {
-        json.load(open(p, encoding="utf-8")).get("n_candidates")
-        for p in glob.glob(os.path.join(read_dir, f"{book}_*_read.json"))
-    } - {None}
+    n_read = {read_json(p).get("n_candidates") for p in glob.glob(os.path.join(read_dir, f"{book}_*_read.json"))} - {
+        None
+    }
     if n_read and n_read != {len(cand)}:
         raise SystemExit(
             f"the readings used {sorted(n_read)} candidates, the lexicon given has {len(cand)}: "

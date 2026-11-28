@@ -19,6 +19,7 @@ import torch
 from chinukpipa.htr.data import RealDataset, to_tensor, vocab
 from chinukpipa.htr.model import greedy_decode, load_model
 from chinukpipa.htr.train import edit_distance
+from chinukpipa.jsonio import read_jsonl, write_json
 
 GRID = [0.4, 0.5, 0.63, 0.8, 1.0, 1.25, 1.6]
 
@@ -35,7 +36,7 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     v = vocab()
     model = load_model(a.model, len(v), device)
-    sources = {json.loads(line)["source"] for path in a.real for line in open(path, encoding="utf-8")}
+    sources = {r["source"] for path in a.real for r in read_jsonl(path)}
     table = {}
     for mult in GRID:
         ds = RealDataset(
@@ -53,7 +54,7 @@ def main():
         print(src, " ".join(f"x{m}:{t:.3f}" for m, t in ters.items()), "->", best[src])
     print(json.dumps(best))
     if a.out:
-        json.dump(best, open(a.out, "w"), indent=1)
+        write_json(best, a.out)
 
 
 if __name__ == "__main__":

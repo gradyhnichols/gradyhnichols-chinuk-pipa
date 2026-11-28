@@ -27,6 +27,7 @@ from chinukpipa.htr.contexts import VOWELS, token_sources
 from chinukpipa.htr.data import RealDataset, encode, parse_scales, to_tensor, vocab
 from chinukpipa.htr.model import load_model
 from chinukpipa.htr.normalize import rescale
+from chinukpipa.jsonio import write_json
 
 
 def _drop_vowel_adjacent_i(src):
@@ -213,9 +214,7 @@ def main():
         }
     print(json.dumps(summary, indent=1, ensure_ascii=False))
     if a.out:
-        json.dump(
-            {"summary": summary, "rows": results}, open(a.out, "w", encoding="utf-8"), indent=1, ensure_ascii=False
-        )
+        write_json({"summary": summary, "rows": results}, a.out)
 
 
 if __name__ == "__main__":

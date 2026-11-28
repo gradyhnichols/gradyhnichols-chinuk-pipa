@@ -47,6 +47,7 @@ import numpy as np
 from PIL import Image
 
 from chinukpipa.htr.normalize import normalize, stretch_contrast, stroke_width
+from chinukpipa.jsonio import read_json
 
 from . import DEFAULT_LEXICON, twoword
 
@@ -544,7 +545,7 @@ def main():
         if a.scale != "auto":
             scale, table = float(a.scale), None
         elif os.path.exists(calib_path) and not a.force:
-            cal = json.load(open(calib_path, encoding="utf-8"))
+            cal = read_json(calib_path)
             scale, table = cal["chosen_scale"], cal["table"]
         else:
             counts = [(p, int(np.load(p)["shapes"].shape[0])) for _, p in pages]
@@ -663,7 +664,7 @@ def summarize(book: str, out_dir: str, scale, table, sec: float) -> None:
     for p in glob.glob(os.path.join(out_dir, f"{book}_*_read.json")):
         if book_of(p.replace("_read.json", "_words.npz"))[0] != book:
             continue
-        rows += json.load(open(p, encoding="utf-8"))["words"]
+        rows += read_json(p)["words"]
     if not rows:
         return
     agree = np.mean([r["free_models_agree"] for r in rows])

@@ -14,6 +14,7 @@ import argparse
 import os
 import re
 import sys
+from pathlib import Path
 
 import yaml
 from PIL import Image, ImageDraw, ImageFont, features
@@ -58,7 +59,7 @@ def main():
     a = ap.parse_args()
     if not features.check("raqm"):
         sys.exit("Pillow was built without Raqm; shaped Duployan cannot be rendered")
-    data = yaml.safe_load(open(a.signs, encoding="utf-8"))
+    data = yaml.safe_load(Path(a.signs).read_text(encoding="utf-8"))
     gf = ImageFont.truetype(a.font, a.size, layout_engine=ImageFont.Layout.RAQM)
     lab = ImageFont.load_default(size=13)
     cap = ImageFont.load_default(size=12)

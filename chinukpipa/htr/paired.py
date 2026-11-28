@@ -18,6 +18,9 @@ from __future__ import annotations
 import argparse
 import json
 from math import comb
+from pathlib import Path
+
+from chinukpipa.jsonio import read_json
 
 MEASURES = {
     "lexicon_top1": lambda r: bool(r["top5"]) and r["top5"][0] == r["ref"],
@@ -55,10 +58,10 @@ def main():
     ap.add_argument("b")
     ap.add_argument("--ids", help="file with one item id per line: compare that subset and the rest separately")
     args = ap.parse_args()
-    ra = json.load(open(args.a, encoding="utf-8"))["rows"]
-    rb = json.load(open(args.b, encoding="utf-8"))["rows"]
+    ra = read_json(args.a)["rows"]
+    rb = read_json(args.b)["rows"]
     if args.ids:
-        sub = {s.strip() for s in open(args.ids, encoding="utf-8") if s.strip()}
+        sub = {s.strip() for s in Path(args.ids).read_text(encoding="utf-8").splitlines() if s.strip()}
         rest = {r["id"] for r in ra} - sub
         print(json.dumps({"subset": compare(ra, rb, sub), "rest": compare(ra, rb, rest)}, indent=1))
     else:

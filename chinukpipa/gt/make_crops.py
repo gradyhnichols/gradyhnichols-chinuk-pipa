@@ -21,6 +21,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 from chinukpipa.gt.vocab_pages import binarize, load_ia_page
+from chinukpipa.jsonio import read_jsonl
 
 
 def clear_border_ink(im: Image.Image) -> Image.Image:
@@ -63,7 +64,7 @@ def apply_frame(im: Image.Image, frame: dict) -> Image.Image:
 
 def make_crops(jsonl: str, corpus_dir: str, out_dir: str, fields=("shorthand", "latin", "gloss"), pad: int = 6):
     os.makedirs(out_dir, exist_ok=True)
-    rows = [json.loads(l) for l in open(jsonl, encoding="utf-8")]
+    rows = read_jsonl(jsonl)
     pages, framed = {}, {}
     n = 0
     for r in rows:

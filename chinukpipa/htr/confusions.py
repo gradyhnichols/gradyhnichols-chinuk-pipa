@@ -13,7 +13,8 @@ from __future__ import annotations
 
 import argparse
 import collections
-import json
+
+from chinukpipa.jsonio import read_json
 
 
 def align(ref: list[str], hyp: list[str]):
@@ -49,7 +50,7 @@ def main():
     pats = collections.defaultdict(set)
     totals = collections.Counter()
     for path in a.evals:
-        for r in json.load(open(path, encoding="utf-8"))["rows"]:
+        for r in read_json(path)["rows"]:
             ref, hyp = r["ref"].split(), r["greedy"].split()
             for x, y in align(ref, hyp):
                 if x:

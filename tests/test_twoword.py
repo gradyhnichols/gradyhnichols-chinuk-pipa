@@ -13,10 +13,12 @@ import math
 import os
 import random
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
 
+from chinukpipa.jsonio import read_json
 from chinukpipa.text import twoword
 from chinukpipa.text.twoword import (
     DeletionIndex,
@@ -488,10 +490,10 @@ def test_the_brief_forms_list_has_exactly_the_one_row_that_was_tested():
     with open(path, encoding="utf-8", newline="") as f:
         rows = list(csv.reader(f, delimiter="\t"))
     assert rows == [["headword", "best_conf", "tokens", "source"], ["S.T.", "A", "S T", "brief_forms.yaml:ST"]]
-    assert open(path, "rb").read().endswith(b"\n") and b"\r" not in open(path, "rb").read()
+    assert Path(path).read_bytes().endswith(b"\n") and b"\r" not in Path(path).read_bytes()
     import yaml
 
-    brief = yaml.safe_load(open(os.path.join(REPO, "data", "signs", "brief_forms.yaml"), encoding="utf-8"))
+    brief = yaml.safe_load(Path(os.path.join(REPO, "data", "signs", "brief_forms.yaml")).read_text(encoding="utf-8"))
     st = next(item for item in brief["items"] if item["id"] == "ST")  # the row's source exists
     assert "God" in st["expansion"]
 
@@ -616,8 +618,8 @@ def test_readcrops_options_reach_the_ensemble_and_the_files(tmp_path, monkeypatc
     _run_readcrops(
         monkeypatch, [*common, "--extra-lexicon", brief, "--pair-penalty", "8", "--out-dir", str(tmp_path / "pair")]
     )
-    plain = json.load(open(tmp_path / "plain" / "bk_1_read.json", encoding="utf-8"))
-    pair = json.load(open(tmp_path / "pair" / "bk_1_read.json", encoding="utf-8"))
+    plain = read_json(tmp_path / "plain" / "bk_1_read.json")
+    pair = read_json(tmp_path / "pair" / "bk_1_read.json")
     # without the options: the file keeps its old shape
     assert list(plain) == ["item", "leaf", "scale", "models", "n_candidates", "reading", "words"]
     assert all("n_pair_proposals" not in w and all("kind" not in e for e in w["top5"]) for w in plain["words"])
@@ -727,20 +729,20 @@ def test_remerge_must_be_run_with_the_stage_b_penalty_and_records_it(tmp_path, m
     run(tmp_path / "read8", tmp_path / "merged8", "--extra-lexicon", brief, "--pair-penalty", "8")
     run(tmp_path / "read", tmp_path / "merged")
     run(tmp_path / "readb", tmp_path / "mergedb", "--extra-lexicon", brief)
-    m8 = json.load(open(tmp_path / "merged8" / "bk_1_merged.json", encoding="utf-8"))
-    m0 = json.load(open(tmp_path / "merged" / "bk_1_merged.json", encoding="utf-8"))
-    mb = json.load(open(tmp_path / "mergedb" / "bk_1_merged.json", encoding="utf-8"))
+    m8 = read_json(tmp_path / "merged8" / "bk_1_merged.json")
+    m0 = read_json(tmp_path / "merged" / "bk_1_merged.json")
+    mb = read_json(tmp_path / "mergedb" / "bk_1_merged.json")
     assert m8["pair_penalty"] == 8.0 and m8["extra_lexicons"] == ["brief_forms.tsv"]
     assert "best_word_score" in m8["merge_rule"]
     # two-word readings take no part in the join decisions: the same word list without pairs joins the same boxes,
     # and best_word_score is the first-choice score of the reading without pairs
     assert [w["boxes"] for w in m8["words"]] == [w["boxes"] for w in mb["words"]] and m8["joins"] == mb["joins"]
     run(tmp_path / "read-20", tmp_path / "merged-20", "--extra-lexicon", brief, "--pair-penalty", "-20")
-    mn = json.load(open(tmp_path / "merged-20" / "bk_1_merged.json", encoding="utf-8"))
+    mn = read_json(tmp_path / "merged-20" / "bk_1_merged.json")
     assert any(w["top5"] and w["top5"][0]["kind"] == "pair" for w in mn["words"])  # pairs do come first here
     assert [w["boxes"] for w in mn["words"]] == [w["boxes"] for w in mb["words"]] and mn["joins"] == mb["joins"]
-    r8 = json.load(open(tmp_path / "read8" / "bk_1_read.json", encoding="utf-8"))
-    rb = json.load(open(tmp_path / "readb" / "bk_1_read.json", encoding="utf-8"))
+    r8 = read_json(tmp_path / "read8" / "bk_1_read.json")
+    rb = read_json(tmp_path / "readb" / "bk_1_read.json")
     assert [w["best_word_score"] for w in r8["words"]] == [w["top5"][0]["score"] for w in rb["words"]]
     assert all("best_word_score" not in w for w in rb["words"])
     assert "pair_penalty" not in m0 and "extra_lexicons" not in m0
@@ -880,7 +882,7 @@ def test_stage_c_decides_joins_on_list_word_scores_only(tmp_path, monkeypatch):
             + ([] if penalty is None else ["--pair-penalty", str(penalty)]),
         )
         remerge.main()
-        return json.load(open(out / "bk_1_merged.json", encoding="utf-8"))
+        return read_json(out / "bk_1_merged.json")
 
     apart = run(6.0, 5.0, 8.0)  # pair 10.0 < 11.0, but list word 12.0 < 11.0 is false: two words
     assert apart["joins"] == 0 and len(apart["words"]) == 2

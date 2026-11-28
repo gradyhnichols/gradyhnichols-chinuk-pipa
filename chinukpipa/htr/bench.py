@@ -14,6 +14,7 @@ Prints one JSON line. The model trained here is thrown away; --out is not needed
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import random
@@ -26,7 +27,6 @@ import torch
 
 from chinukpipa.htr.data import vocab
 from chinukpipa.htr.train import Trainer, build_data, build_parser, exit_now
-import contextlib
 
 
 def _sync(device):

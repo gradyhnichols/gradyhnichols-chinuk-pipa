@@ -5,15 +5,16 @@ ROWS.jsonl rows need `id` and either `latin_ocr`/`gloss_ocr` (harvest proposals)
 (annotations); crops are `<id>_{latin,shorthand,gloss}.png` as written by harvest_vocab or make_crops.
 """
 
-import json
 import os
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
+from chinukpipa.jsonio import read_jsonl
+
 
 def sheets(jsonl, crops, outdir, per=30, H=56):
-    rows = [json.loads(l) for l in open(jsonl, encoding="utf-8")]
+    rows = read_jsonl(jsonl)
     os.makedirs(outdir, exist_ok=True)
     font = ImageFont.load_default(size=20)
     out = []

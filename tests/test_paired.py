@@ -1,9 +1,9 @@
 """The paired comparison of evaluation files (no PyTorch needed)."""
 
-import json
 import os
 
 from chinukpipa.htr.paired import compare, mcnemar_exact
+from chinukpipa.jsonio import read_json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -15,7 +15,7 @@ def test_mcnemar_is_symmetric_and_bounded():
 
 
 def test_a_file_against_itself_has_no_discordant_items():
-    rows = json.load(open(os.path.join(ROOT, "results/cv_rules_v2/base_v0.json"), encoding="utf-8"))["rows"]
+    rows = read_json(os.path.join(ROOT, "results/cv_rules_v2/base_v0.json"))["rows"]
     res = compare(rows, rows)
     assert res["n"] == len(rows) == 85
     assert all(
@@ -28,7 +28,7 @@ def test_two_published_configurations():
     """base vs synth3 on split v0: the published files, compared item by item."""
 
     def load(n):
-        return json.load(open(os.path.join(ROOT, f"results/cv_rules_v2/{n}_v0.json"), encoding="utf-8"))
+        return read_json(os.path.join(ROOT, f"results/cv_rules_v2/{n}_v0.json"))
 
     a, b = load("base"), load("synth3")
     res = compare(a["rows"], b["rows"])

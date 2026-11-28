@@ -11,12 +11,12 @@ change to the ground truth shows up as a different hash.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import os
 import platform
 import subprocess
 from importlib import metadata
-import contextlib
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _PACKAGES = ("torch", "numpy", "scipy", "scikit-image", "pillow", "opencv-python-headless", "uharfbuzz", "fonttools")

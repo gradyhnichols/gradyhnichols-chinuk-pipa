@@ -23,6 +23,7 @@ import argparse
 import os
 import re
 import sys
+from pathlib import Path
 
 import yaml
 
@@ -144,8 +145,7 @@ def check_structure(signs_doc, brief_doc, err):
 
 def parse_nameslist(path):
     cur, d = None, {}
-    for ln in open(path, encoding="utf-8"):
-        ln = ln.rstrip("\n")
+    for ln in Path(path).read_text(encoding="utf-8").splitlines():
         m = re.match(r"^([0-9A-F]{4,6})\t(.*)$", ln)
         if m:
             cur = int(m.group(1), 16)
@@ -156,7 +156,7 @@ def parse_nameslist(path):
 
 
 def keyboard_cps(path):
-    html = open(path, encoding="utf-8").read()
+    html = Path(path).read_text(encoding="utf-8")
     kb = set()
     for m in re.finditer(r'<span class="keycap[^"]*"[^>]*>([^<]*)</span>', html):
         kb.update(ord(ch) for ch in m.group(1) if 0x1BC00 <= ord(ch) <= 0x1BCA3)
@@ -174,8 +174,8 @@ def main():
     a = ap.parse_args()
     errors = []
     err = errors.append
-    sd = yaml.safe_load(open(a.signs, encoding="utf-8"))
-    bd = yaml.safe_load(open(a.brief, encoding="utf-8"))
+    sd = yaml.safe_load(Path(a.signs).read_text(encoding="utf-8"))
+    bd = yaml.safe_load(Path(a.brief).read_text(encoding="utf-8"))
     signs, items = check_structure(sd, bd, err)
     from collections import Counter
 

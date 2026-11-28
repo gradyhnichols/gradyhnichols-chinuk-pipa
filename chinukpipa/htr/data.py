@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import math
 import os
 import random
@@ -13,6 +12,7 @@ from PIL import Image
 from torch.utils.data import ConcatDataset, Dataset, Sampler, Subset, get_worker_info
 
 from chinukpipa.htr.normalize import normalize, rescale, stretch_contrast, stroke_width
+from chinukpipa.jsonio import read_json, read_jsonl
 from chinukpipa.split import held_out_tokens, is_lookalike, row_tokens, split_of, word_key  # noqa: F401  (re-exported)
 from chinukpipa.translit import load_tokens
 
@@ -225,7 +225,7 @@ def parse_scales(spec: str | None) -> dict[str, float]:
     if not spec:
         return {}
     if os.path.exists(spec):
-        return {k: float(x) for k, x in json.load(open(spec, encoding="utf-8")).items()}
+        return {k: float(x) for k, x in read_json(spec).items()}
     return {k: float(x) for k, x in (kv.split("=") for kv in spec.split(","))}
 
 
@@ -283,7 +283,7 @@ class RealDataset(Dataset):
         rows = []
         for path in paths:
             if os.path.exists(path):
-                rows += [json.loads(line) for line in open(path, encoding="utf-8")]
+                rows += read_jsonl(path)
         test_tokens = held_out_tokens(rows, seed=split_seed) if split == "train" and not keep_lookalikes else set()
         self.items = []
         self.lookalikes_dropped = 0

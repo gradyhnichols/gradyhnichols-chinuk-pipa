@@ -1,12 +1,12 @@
 """Side-by-side sheets: real shorthand crop | font rendering of the label tokens | Roman word.
 Used to test Le Jeune's Roman-spelling -> shorthand correspondence row by row."""
 
-import json
 import os
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
+from chinukpipa.jsonio import read_jsonl
 from chinukpipa.translit import tokens_to_unicode
 
 # Path to a Duployan font with OpenType shaping (e.g. RawndMusmusDuployan-Regular.otf); set CHINUKPIPA_FONT.
@@ -26,7 +26,7 @@ def render(tokens, h=56):
 
 
 def sheets(jsonl, crops, outdir, field="tokens_rule", per=40, H=52):
-    rows = [json.loads(l) for l in open(jsonl, encoding="utf-8")]
+    rows = read_jsonl(jsonl)
     rows = [r for r in rows if r.get(field)]
     os.makedirs(outdir, exist_ok=True)
     font = ImageFont.load_default(size=18)

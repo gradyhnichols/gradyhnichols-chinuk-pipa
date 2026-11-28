@@ -34,6 +34,8 @@ import sys
 
 import numpy as np
 
+from chinukpipa.jsonio import read_json
+
 from . import DEFAULT_LEXICON
 from . import readcrops as rc
 
@@ -93,7 +95,7 @@ def main():
         book, leaf = rc.book_of(stem + "_words.npz")
         if (want and book not in want) or (leaves and leaf not in leaves):
             continue
-        rd = json.load(open(rp, encoding="utf-8"))
+        rd = read_json(rp)
         if rd.get("n_candidates") != ens.N or len(rd.get("models", [])) != len(a.models):
             sys.exit(
                 f"{rp}: read with another word list or model set (n_candidates {rd.get('n_candidates')} vs "
@@ -106,7 +108,7 @@ def main():
             )
         if a.pair_penalty is not None and any("best_word_score" not in w for w in rd["words"]):
             sys.exit(f"{rp}: a word has no best_word_score; read stage B again with this version")
-        seg = json.load(open(os.path.join(a.pages, f"{stem}_seg.json"), encoding="utf-8"))
+        seg = read_json(os.path.join(a.pages, f"{stem}_seg.json"))
         arrs, boxes, line, index = rc.load_npz(os.path.join(a.pages, f"{stem}_words.npz"))
         crop = {(int(l), int(i)): (list(map(int, b)), p) for p, b, l, i in zip(arrs, boxes, line, index)}
         reading = {(w["line"], w["index"]): w for w in rd["words"]}

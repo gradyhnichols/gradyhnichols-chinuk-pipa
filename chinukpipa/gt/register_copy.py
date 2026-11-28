@@ -25,6 +25,7 @@ from PIL import Image
 
 from chinukpipa.gt.make_crops import apply_frame
 from chinukpipa.gt.vocab_pages import load_ia_page
+from chinukpipa.jsonio import read_jsonl
 
 
 def _norm(a: np.ndarray) -> np.ndarray:
@@ -87,7 +88,7 @@ def main():
     ap.add_argument("--min-score", type=float, default=0.5)
     ap.add_argument("--pages", help="comma-separated source page indices (default: all annotated)")
     a = ap.parse_args()
-    rows = [json.loads(l) for l in open(a.jsonl, encoding="utf-8")]
+    rows = read_jsonl(a.jsonl)
     rows = [r for r in rows if r["ia_item"] == a.source]
     pages = sorted({r["page_index"] for r in rows})
     if a.pages:

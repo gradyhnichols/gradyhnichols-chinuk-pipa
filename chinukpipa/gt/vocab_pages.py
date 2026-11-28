@@ -8,6 +8,7 @@ All boxes are returned in the page's full-resolution pixel coordinates as [x0, y
 from __future__ import annotations
 
 import io
+import itertools
 import os
 import tarfile
 from dataclasses import asdict, dataclass, field
@@ -16,7 +17,6 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 from skimage.filters import threshold_otsu
-import itertools
 
 
 def load_ia_page(item_dir: str, page_index: int) -> Image.Image:

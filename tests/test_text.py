@@ -13,6 +13,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from chinukpipa.jsonio import read_json, write_json
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -580,9 +582,9 @@ def test_gtrows_score_refuses_a_lexicon_that_differs_from_the_one_that_was_read(
     rows, pages, read, main = _gt_scoring_fixture(tmp_path)
     brief = os.path.join(REPO, "data", "lexicon", "brief_forms.tsv")
     path = os.path.join(read, "bk_1_read.json")
-    d = json.load(open(path, encoding="utf-8"))
+    d = read_json(path)
     d["n_candidates"] = 4  # three from main.tsv and S.T. from the extra list
-    json.dump(d, open(path, "w", encoding="utf-8"))
+    write_json(d, path)
     gtrows.score(rows, pages, read, "bk", main, extra_lexicons=[brief])
     with pytest.raises(SystemExit):
         gtrows.score(rows, pages, read, "bk", main)  # the extra list is needed to count the candidates
@@ -595,17 +597,17 @@ def test_gtrows_score_records_the_pair_penalty_of_the_readings_and_refuses_a_mix
     rows, pages, read, main = _gt_scoring_fixture(tmp_path)
     brief = os.path.join(REPO, "data", "lexicon", "brief_forms.tsv")
     path = os.path.join(read, "bk_1_read.json")
-    d = json.load(open(path, encoding="utf-8"))
+    d = read_json(path)
     d["n_candidates"] = 4
     assert "pair_penalty" not in gtrows.score(rows, pages, read, "bk", main, extra_lexicons=[brief])
     d["pair_penalty"] = 8.0  # as readcrops writes it when the option is used
-    json.dump(d, open(path, "w", encoding="utf-8"))
+    write_json(d, path)
     res = gtrows.score(rows, pages, read, "bk", main, extra_lexicons=[brief])
     assert res["pair_penalty"] == 8.0 and res["words"] == 2
     # another page of the same book read without the option (readcrops skips pages that are already read)
     d2 = dict(d, leaf=2)
     del d2["pair_penalty"]
-    json.dump(d2, open(os.path.join(read, "bk_2_read.json"), "w", encoding="utf-8"))
+    write_json(d2, os.path.join(read, "bk_2_read.json"))
     with pytest.raises(SystemExit, match="different pair penalties"):
         gtrows.score(rows, pages, read, "bk", main, extra_lexicons=[brief])
 
@@ -788,7 +790,7 @@ def test_score_alignment_without_the_option_is_what_it_was_on_the_archived_creat
     from chinukpipa.text import score_alignment as sa
 
     al = sa.load_alignment(os.path.join(REPO, "results", "creation_v0", "alignment.tsv"))
-    d = json.load(open(os.path.join(REPO, "results", "creation_v0", "readings_final6_stageC.json"), encoding="utf-8"))
+    d = read_json(os.path.join(REPO, "results", "creation_v0", "readings_final6_stageC.json"))
     r = sa.score(al, d)
     assert (r["top1"], r["top5"], r["free_best"]) == ("153/208 = 73.6%", "157/208 = 75.5%", "150/208 = 72.1%")
     assert r["right_by_unit_kind"] == {"split": 17, "match": 136}

@@ -20,6 +20,7 @@ import os
 import re
 import tarfile
 import zipfile
+from pathlib import Path
 
 from PIL import Image
 
@@ -32,7 +33,7 @@ def _scandata_leaf(item_dir: str, leaf: int) -> dict:
     path = os.path.join(item_dir, f"{item}_scandata.xml")
     if not os.path.exists(path):
         return {}
-    text = open(path, encoding="utf-8", errors="replace").read()
+    text = Path(path).read_text(encoding="utf-8", errors="replace")
     m = re.search(rf'<page leafNum="{leaf}">(.*?)</page>', text, re.S)
     if not m:
         return {}
