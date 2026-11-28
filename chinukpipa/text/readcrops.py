@@ -97,6 +97,7 @@ class Ensemble:
 
     def __init__(self, model_paths: list[str], lexicon: str, device: str, extra_lexicons: Sequence[str] = ()):
         import torch
+
         from chinukpipa.htr.data import vocab
         from chinukpipa.htr.model import load_model
 
@@ -126,6 +127,7 @@ class Ensemble:
 
     def _set_models(self, models, dev) -> None:
         import torch
+
         from chinukpipa.htr.model import greedy_decode
 
         self.torch, self.greedy = torch, greedy_decode
@@ -403,7 +405,7 @@ class Ensemble:
         seqs = []
         for ia, ib, _ in props:
             a, b = self.cand_classes[ia], self.cand_classes[ib]
-            seqs += [a + [space] + b, a + b]
+            seqs += [[*a, space, *b], a + b]
         loss = self._mean_ctc(outs, i, Ti, seqs).view(-1, 2).min(1).values
         loss = torch.where(torch.isfinite(loss), loss, torch.full_like(loss, float("inf"))).tolist()
         return [(ia, ib, x) for (ia, ib, _), x in zip(props, loss)]

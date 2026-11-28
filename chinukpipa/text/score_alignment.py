@@ -168,7 +168,7 @@ def main():
         "--margins",
         type=parse_margins,
         default=MARGINS,
-        help="comma list of margins for the hybrid reading (default: %s)" % ",".join(map(str, MARGINS)),
+        help="comma list of margins for the hybrid reading (default: {})".format(",".join(map(str, MARGINS))),
     )
     ap.add_argument(
         "--merge-rule",

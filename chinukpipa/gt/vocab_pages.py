@@ -10,12 +10,13 @@ from __future__ import annotations
 import io
 import os
 import tarfile
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 from skimage.filters import threshold_otsu
+import itertools
 
 
 def load_ia_page(item_dir: str, page_index: int) -> Image.Image:
@@ -72,7 +73,7 @@ def text_rows(sub: np.ndarray, *, min_row_h: int = 25, smooth: int = 15, min_pit
                 i += min_pitch // 2
             i += 1
         cuts.append(y1)
-        bands += [(a, b) for a, b in zip(cuts, cuts[1:]) if b - a >= min_row_h]
+        bands += [(a, b) for a, b in itertools.pairwise(cuts) if b - a >= min_row_h]
     return bands
 
 
@@ -99,9 +100,9 @@ def text_columns(b: np.ndarray, min_rule_frac: float = 0.25):
     opened = ndi.binary_opening(closed, structure=np.ones((int(min_rule_frac * h), 1)))
     rules = _runs(opened.any(0), min_len=1, max_gap=25)
     # treat the far edges as rules too
-    cuts = [(0, 0)] + rules + [(w, w)]
+    cuts = [(0, 0), *rules, (w, w)]
     cols = []
-    for (a0, a1), (b0, b1) in zip(cuts, cuts[1:]):
+    for (_a0, a1), (b0, _b1) in itertools.pairwise(cuts):
         if b0 - a1 > 0.2 * w:
             cols.append((a1, b0))
     return cols
@@ -133,7 +134,7 @@ def segment_page(gray: Image.Image, *, min_row_h: int = 25, merge_gap: int = 7):
     """Segment an (already deskewed) page; see deskew()."""
     g = np.asarray(gray, dtype=np.float32)
     b = binarize(g)
-    h, w = b.shape
+    _h, _w = b.shape
     rows: list[Row] = []
     for ci, (cx0, cx1) in enumerate(text_columns(b)):
         sub = b[:, cx0:cx1]
@@ -142,7 +143,7 @@ def segment_page(gray: Image.Image, *, min_row_h: int = 25, merge_gap: int = 7):
         for ri, (y0, y1) in enumerate(bands):
             band = sub[y0:y1]
             # word blobs: dilate horizontally then label
-            lab, n = ndi.label(ndi.binary_dilation(band, structure=np.ones((5, merge_gap))))
+            lab, _n = ndi.label(ndi.binary_dilation(band, structure=np.ones((5, merge_gap))))
             objs = ndi.find_objects(lab)
             blobs = []
             for k, sl in enumerate(objs, 1):

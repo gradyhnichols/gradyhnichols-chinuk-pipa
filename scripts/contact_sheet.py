@@ -1,6 +1,10 @@
 """Contact sheet of all pages in an IA *_orig_jp2.tar: python contact_sheet.py ITEM_DIR OUT.png [cols] [thumb]"""
 
-import sys, tarfile, io, os
+import io
+import os
+import sys
+import tarfile
+
 from PIL import Image, ImageDraw
 
 item_dir, out = sys.argv[1], sys.argv[2]

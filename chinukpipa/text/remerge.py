@@ -46,7 +46,7 @@ def compose(items, pad):
     x1 = max(o + p.shape[1] for o, (_, p) in zip(ox, items))
     y1 = max(o + p.shape[0] for o, (_, p) in zip(oy, items))
     canvas = np.full((y1 - y0, x1 - x0), 255, np.uint8)
-    for (b, p), a, c in zip(items, ox, oy):
+    for (_b, p), a, c in zip(items, ox, oy):
         sub = canvas[c - y0 : c - y0 + p.shape[0], a - x0 : a - x0 + p.shape[1]]
         np.minimum(sub, p, out=sub)
     return canvas
@@ -146,9 +146,9 @@ def main():
                 if g_keys is not None:
                     gap = wd["bbox"][0] - max(crop[k][0][2] for k in g_keys)
                     if gap < gmax and len(g_keys) < a.max_group:
-                        jr = read_join(g_keys + [key])
+                        jr = read_join([*g_keys, key])
                         if best(jr) < best(g_read) + best(r):
-                            g_keys, g_read = g_keys + [key], jr
+                            g_keys, g_read = [*g_keys, key], jr
                             joins += 1
                             continue
                     out_words.append((g_keys, g_read))

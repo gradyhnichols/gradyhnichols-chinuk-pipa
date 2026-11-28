@@ -26,7 +26,10 @@ def test_a_file_against_itself_has_no_discordant_items():
 
 def test_two_published_configurations():
     """base vs synth3 on split v0: the published files, compared item by item."""
-    load = lambda n: json.load(open(os.path.join(ROOT, f"results/cv_rules_v2/{n}_v0.json"), encoding="utf-8"))
+
+    def load(n):
+        return json.load(open(os.path.join(ROOT, f"results/cv_rules_v2/{n}_v0.json"), encoding="utf-8"))
+
     a, b = load("base"), load("synth3")
     res = compare(a["rows"], b["rows"])
     assert res["n"] == 85

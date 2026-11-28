@@ -16,7 +16,7 @@ import os
 
 import pytesseract
 
-from chinukpipa.gt.vocab_pages import load_ia_page, deskew, segment_page
+from chinukpipa.gt.vocab_pages import deskew, load_ia_page, segment_page
 from chinukpipa.translit import normalize_latin
 
 

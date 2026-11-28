@@ -25,7 +25,7 @@ from chinukpipa.gt.vocab_pages import binarize, deskew, load_ia_page
 
 
 def _components(b: np.ndarray):
-    lab, n = ndi.label(b)
+    lab, _n = ndi.label(b)
     out = []
     for i, sl in enumerate(ndi.find_objects(lab), 1):
         if sl is None:

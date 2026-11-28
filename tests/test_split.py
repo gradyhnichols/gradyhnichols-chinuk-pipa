@@ -13,7 +13,7 @@ from chinukpipa.split import held_out_tokens, is_lookalike, row_tokens, split_of
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OLD = ["data/gt/vocab_annotations.jsonl", "data/gt/copy_annotations.jsonl"]
-ALL = OLD + ["data/gt/rudiments1924_annotations.jsonl"]
+ALL = [*OLD, "data/gt/rudiments1924_annotations.jsonl"]
 SEEDS = ["v0", "v1", "v2", "v3", "v4"]
 # test words of the 1892 and 1898 lists per split (copies left out), as reported in chinukpipa/htr/README.md
 FROZEN_OLD_TEST = {"v0": 85, "v1": 93, "v2": 106, "v3": 97, "v4": 91}

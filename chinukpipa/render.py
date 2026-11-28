@@ -10,9 +10,9 @@ stand-in for Pillow+Raqm when generating synthetic training data; the two output
 
 from __future__ import annotations
 
-from PIL import Image, ImageChops, ImageDraw
 from fontTools.pens.basePen import BasePen
 from fontTools.ttLib import TTFont
+from PIL import Image, ImageChops, ImageDraw
 
 
 class _FlattenPen(BasePen):

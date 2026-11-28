@@ -26,6 +26,7 @@ import torch
 
 from chinukpipa.htr.data import vocab
 from chinukpipa.htr.train import Trainer, build_data, build_parser, exit_now
+import contextlib
 
 
 def _sync(device):
@@ -58,10 +59,8 @@ class GpuSampler:
         out = self.p.communicate(timeout=10)[0]
         rows = []
         for line in out.splitlines():
-            try:
+            with contextlib.suppress(ValueError):
                 rows.append([float(x) for x in line.split(",")])
-            except ValueError:
-                pass
         rows = rows[2:] or rows  # skip the first samples (start-up)
         if not rows:
             return {}
@@ -97,7 +96,7 @@ def main():
     torch.backends.cudnn.benchmark = a.cudnn_benchmark
     v = vocab()
     t = time.time()
-    tl, _, info = build_data(a, v, device)
+    tl, _, _info = build_data(a, v, device)
     res = {
         "label": a.label,
         "bs": a.bs,

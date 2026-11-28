@@ -4,7 +4,11 @@ usage: python ia_page.py ITEM_DIR PAGE[,PAGE...] OUTDIR [--max 1600]
 Pages are 0-based indexes into the sorted list of JP2 members.
 """
 
-import sys, tarfile, io, os
+import io
+import os
+import sys
+import tarfile
+
 from PIL import Image
 
 

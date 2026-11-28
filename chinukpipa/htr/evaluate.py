@@ -101,7 +101,7 @@ def main():
     errs = refs = exact = top1 = top5 = 0
     rows = []
     for i in range(len(ds)):
-        x, y, ref = ds[i]
+        x, _y, ref = ds[i]
         logp = models[0](x[None].to(device))  # T,1,C
         hyp = [v[k - 1] for k in greedy_decode(logp)[0]]
         r = ref.split()

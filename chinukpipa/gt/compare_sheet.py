@@ -1,8 +1,12 @@
 """Side-by-side sheets: real shorthand crop | font rendering of the label tokens | Roman word.
 Used to test Le Jeune's Roman-spelling -> shorthand correspondence row by row."""
 
-import json, os, sys
+import json
+import os
+import sys
+
 from PIL import Image, ImageDraw, ImageFont
+
 from chinukpipa.translit import tokens_to_unicode
 
 # Path to a Duployan font with OpenType shaping (e.g. RawndMusmusDuployan-Regular.otf); set CHINUKPIPA_FONT.

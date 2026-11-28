@@ -29,8 +29,8 @@ import json
 import logging
 import sys
 import urllib.parse
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Iterable, Sequence
 
 from .polite import HttpError, PoliteSession
 
@@ -88,7 +88,7 @@ def select_files(meta: dict, kinds: Sequence[str]) -> list[dict]:
 
 
 def _md5(path: Path) -> str:
-    h = hashlib.md5()  # noqa: S324 - IA publishes MD5s; used for integrity only
+    h = hashlib.md5(usedforsecurity=False)  # IA publishes MD5s; checked for integrity, not security
     with path.open("rb") as fh:
         for block in iter(lambda: fh.read(1 << 20), b""):
             h.update(block)

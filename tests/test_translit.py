@@ -1,6 +1,6 @@
 import pytest
 
-from chinukpipa.translit import latin_to_tokens, tokens_to_unicode, unicode_to_tokens, normalize_latin
+from chinukpipa.translit import latin_to_tokens, normalize_latin, tokens_to_unicode, unicode_to_tokens
 
 
 @pytest.mark.parametrize(

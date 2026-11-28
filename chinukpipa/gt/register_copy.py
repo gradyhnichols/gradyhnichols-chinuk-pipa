@@ -102,7 +102,7 @@ def main():
         for r in rows:
             if r["page_index"] == p:
                 by_frame.setdefault(json.dumps(r["frame"], sort_keys=True), []).append(r)
-        for fkey, frs in by_frame.items():
+        for _fkey, frs in by_frame.items():
             src = apply_frame(raw_src, frs[0]["frame"])
             H, ninl = page_homography(src, dst)
             if H is None or ninl < 40:

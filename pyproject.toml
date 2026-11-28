@@ -72,6 +72,7 @@ select = [
 ]
 ignore = [
     "RUF001", "RUF002", "RUF003",  # Duployan, accented Chinuk Wawa and typographic quotes are intended text
+    "RUF046",  # int(round(x)) stays: x is often a NumPy scalar, and round() of one need not be a Python int
 ]
 
 [tool.ruff.lint.per-file-ignores]

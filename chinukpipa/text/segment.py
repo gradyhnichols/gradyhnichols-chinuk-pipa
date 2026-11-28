@@ -204,7 +204,7 @@ class Comp:
 
 def components(binary: np.ndarray, min_area: int):
     """8-connected components with at least `min_area` pixels -> (label image, [Comp])."""
-    lab, n = ndi.label(binary, structure=np.ones((3, 3)))
+    lab, _n = ndi.label(binary, structure=np.ones((3, 3)))
     objs = ndi.find_objects(lab)
     areas = np.bincount(lab.ravel())
     comps = []
@@ -494,7 +494,7 @@ def gap_threshold(all_gaps: list[float], h_med: float, bandwidth: float = 0.15):
     page whose words have about four pieces or more on average, a true word-gap valley would be rejected too.
     0.3 x h_med is the last resort (fewer than 8 gaps). Returns (threshold_px, stats)."""
     g = np.array([x for x in all_gaps if x >= 1], float)
-    stats = {"n_gaps": int(len(g))}
+    stats = {"n_gaps": len(g)}
     if len(g) < 8:
         stats["method"] = "fallback (few gaps)"
         return 0.3 * h_med, stats
@@ -717,7 +717,7 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
     frames, frame_box = mark_frame(comps, W, H, h_med, sw, word_area)
     # --- columns (vertical rules away from the page edges split the page) and header / footer zones
     cuts = sorted(0.5 * (b[0] + b[2]) for b in vrules if 0.15 * W < 0.5 * (b[0] + b[2]) < 0.85 * W)
-    col_edges = [0.0] + cuts + [float(W)]
+    col_edges = [0.0, *cuts, float(W)]
     columns = [(col_edges[i], col_edges[i + 1]) for i in range(len(col_edges) - 1)]
     header_y = max([float(b[3]) for b in hrules if b[3] < 0.15 * H], default=0.0)
     footer_y = min([float(b[1]) for b in hrules if b[1] > 0.85 * H], default=float(H))
@@ -845,7 +845,7 @@ def _classify_lines(lines: list[Line], columns):
             tx1 = max(l.bbox[2] for l in texts)
             tw = max(1.0, tx1 - tx0)
             for l in {id(texts[0]): texts[0], id(texts[-1]): texts[-1]}.values():
-                x0, y0, x1, y1 = l.bbox
+                x0, _y0, x1, _y1 = l.bbox
                 centred = abs(0.5 * (x0 + x1) - 0.5 * (tx0 + tx1)) < 0.12 * tw
                 if centred and (x1 - x0) < 0.2 * tw and len(l.words) <= 3:
                     l.kind = "pagenum"
@@ -898,7 +898,7 @@ def draw_overlay(norm: np.ndarray, seg: dict, path: str, max_side: int = 2400):
             d.rectangle(S(wd["bbox"]), outline=col, width=2)
             for mid in wd["outside_marks"]:
                 d.rectangle(S(comps[mid]["bbox"]), outline=(0, 90, 255), width=1)
-        x0, y0, x1, y1 = ln["bbox"]
+        x0, _y0, _x1, _y1 = ln["bbox"]
         yc = ln["fit"][0] + ln["fit"][1] * x0
         d.text(
             (max(0, int(x0 * f) - int(44 * f) - 10), int(yc * f) - 12), str(ln["number"]), fill=(0, 140, 0), font=font

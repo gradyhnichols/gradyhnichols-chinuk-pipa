@@ -16,6 +16,7 @@ import os
 import platform
 import subprocess
 from importlib import metadata
+import contextlib
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _PACKAGES = ("torch", "numpy", "scipy", "scikit-image", "pillow", "opencv-python-headless", "uharfbuzz", "fonttools")
@@ -48,10 +49,8 @@ def git_state(root: str = _ROOT) -> dict:
 def package_versions(names=_PACKAGES) -> dict:
     out = {}
     for n in names:
-        try:
+        with contextlib.suppress(metadata.PackageNotFoundError):
             out[n] = metadata.version(n)
-        except metadata.PackageNotFoundError:
-            pass
     return out
 
 

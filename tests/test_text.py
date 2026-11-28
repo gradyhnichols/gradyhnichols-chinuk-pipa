@@ -333,7 +333,7 @@ def test_build_lj_wordlist_script(tmp_path):
         "--out",
         str(out),
     ]
-    done = subprocess.run(run + ["--sources", "S1"], capture_output=True, text=True)
+    done = subprocess.run([*run, "--sources", "S1"], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     lines = out.read_text(encoding="utf-8").splitlines()
     assert lines == [
@@ -342,7 +342,7 @@ def test_build_lj_wordlist_script(tmp_path):
         "wawa\tB\t\tlexicon",  # A/B headwords only, tokens empty
         "ta lla\tA\tT A L A\tS1",
     ]  # tab in the spelling replaced
-    bad = subprocess.run(run + ["--sources", "S3"], capture_output=True, text=True)
+    bad = subprocess.run([*run, "--sources", "S3"], capture_output=True, text=True)
     assert bad.returncode != 0 and "S3" in bad.stderr
 
 

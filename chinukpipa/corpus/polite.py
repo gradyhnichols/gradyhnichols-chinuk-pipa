@@ -25,7 +25,7 @@ import random
 import time
 import urllib.parse
 import urllib.robotparser
-from typing import Iterable
+from collections.abc import Iterable
 
 import requests
 
@@ -209,7 +209,7 @@ class PoliteSession:
     def close(self) -> None:
         self._http.close()
 
-    def __enter__(self) -> "PoliteSession":
+    def __enter__(self) -> PoliteSession:
         return self
 
     def __exit__(self, *exc: object) -> None:

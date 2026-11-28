@@ -42,19 +42,19 @@ import re
 import sys
 import unicodedata
 from collections import defaultdict
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
 __all__ = [
+    "DEFAULT_DATA_DIR",
     "MAX_SKEL_CLUSTER",
+    "Entry",
+    "Lexicon",
+    "MergedEntry",
+    "levenshtein",
     "normalize_headword",
     "skeleton",
-    "levenshtein",
-    "Entry",
-    "MergedEntry",
-    "Lexicon",
-    "DEFAULT_DATA_DIR",
 ]
 
 MAX_SKEL_CLUSTER = 8  # two-letter skeletons shared by more headwords than this are treated as uninformative
@@ -100,7 +100,7 @@ def normalize_headword(s: str) -> str:
     return _WS_RE.sub(" ", t).strip()
 
 
-_SKEL_RULES: Tuple[Tuple[str, str], ...] = (
+_SKEL_RULES: tuple[tuple[str, str], ...] = (
     ("gh", "h"),
     ("tch", "C"),
     ("thl", "L"),
@@ -136,7 +136,7 @@ def skeleton(s: str) -> str:
     t = normalize_headword(s).replace(" ", "")
     for a, b in _SKEL_RULES:
         t = t.replace(a, b)
-    out: List[str] = []
+    out: list[str] = []
     for ch in t:
         if ch in _VOWELS or ch == "h":
             continue
@@ -151,7 +151,7 @@ def skeleton(s: str) -> str:
 # --------------------------------------------------------------------------
 
 
-def levenshtein(a: str, b: str, max_dist: Optional[int] = None) -> int:
+def levenshtein(a: str, b: str, max_dist: int | None = None) -> int:
     """Levenshtein distance; returns ``max_dist + 1`` early when exceeded."""
     if a == b:
         return 0
@@ -189,7 +189,7 @@ class _BKTree:
     """Burkhard-Keller tree over normalized headwords."""
 
     def __init__(self, words: Iterable[str]):
-        self.root: Optional[list] = None  # [word, {dist: child}]
+        self.root: list | None = None  # [word, {dist: child}]
         for w in words:
             self.add(w)
 
@@ -208,10 +208,10 @@ class _BKTree:
                 return
             node = child
 
-    def query(self, w: str, max_dist: int) -> List[Tuple[int, str]]:
+    def query(self, w: str, max_dist: int) -> list[tuple[int, str]]:
         if self.root is None:
             return []
-        out: List[Tuple[int, str]] = []
+        out: list[tuple[int, str]] = []
         stack = [self.root]
         while stack:
             node = stack.pop()
@@ -246,7 +246,7 @@ class Entry:
     """One row of ``lexicon.tsv``: a headword as given by one source."""
 
     headword: str
-    variants: Tuple[str, ...]
+    variants: tuple[str, ...]
     gloss_en: str
     gloss_fr: str
     pos: str
@@ -267,26 +267,26 @@ class MergedEntry:
     """One row of ``lexicon_merged.tsv``: a normalized headword."""
 
     headword: str
-    variants: Tuple[str, ...]
-    glosses_en: Tuple[str, ...]
-    glosses_fr: Tuple[str, ...]
-    pos: Tuple[str, ...]
-    sources: Tuple[str, ...]
+    variants: tuple[str, ...]
+    glosses_en: tuple[str, ...]
+    glosses_fr: tuple[str, ...]
+    pos: tuple[str, ...]
+    sources: tuple[str, ...]
     kamloops: bool
     best_conf: str = "A"
     notes: str = ""
-    entries: List[Entry] = field(default_factory=list)
+    entries: list[Entry] = field(default_factory=list)
 
     @property
     def n_sources(self) -> int:
         return len(self.sources)
 
 
-def _split(s: str, sep: str = "|") -> Tuple[str, ...]:
+def _split(s: str, sep: str = "|") -> tuple[str, ...]:
     return tuple(x for x in (s or "").split(sep) if x)
 
 
-def _read_tsv(path: Path) -> Iterator[Dict[str, str]]:
+def _read_tsv(path: Path) -> Iterator[dict[str, str]]:
     with open(path, newline="", encoding="utf-8") as fh:
         rd = csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)
         for row in rd:
@@ -302,36 +302,36 @@ class Lexicon:
     """In-memory lexicon with exact, skeleton and edit-distance lookup."""
 
     def __init__(self, entries: Sequence[Entry]):
-        self.entries: List[Entry] = list(entries)
-        self._by_head: Dict[str, List[Entry]] = defaultdict(list)
+        self.entries: list[Entry] = list(entries)
+        self._by_head: dict[str, list[Entry]] = defaultdict(list)
         for e in self.entries:
             self._by_head[e.headword].append(e)
-        self._merged: Dict[str, MergedEntry] = {}
+        self._merged: dict[str, MergedEntry] = {}
         for h, es in self._by_head.items():
             self._merged[h] = self._merge(h, es)
-        by_skel: Dict[str, List[str]] = defaultdict(list)
+        by_skel: dict[str, list[str]] = defaultdict(list)
         for h in self._merged:
             sk = skeleton(h)
             if " " not in h and len(sk) >= 2:
                 by_skel[sk].append(h)
         # two-letter skeletons shared by more than MAX_SKEL_CLUSTER headwords are too ambiguous to be useful
-        self._by_skel: Dict[str, List[str]] = {
+        self._by_skel: dict[str, list[str]] = {
             k: v for k, v in by_skel.items() if len(k) >= 3 or len(v) <= MAX_SKEL_CLUSTER
         }
-        self._bk: Optional[_BKTree] = None
+        self._bk: _BKTree | None = None
 
     # -- construction ------------------------------------------------------
     @staticmethod
-    def _merge(h: str, es: List[Entry]) -> MergedEntry:
-        seen_v: List[str] = []
+    def _merge(h: str, es: list[Entry]) -> MergedEntry:
+        seen_v: list[str] = []
         for e in es:
             for v in e.variants:
                 nv = normalize_headword(v)
                 if nv and nv != h and nv not in seen_v:
                     seen_v.append(nv)
 
-        def uniq(xs: Iterable[str]) -> Tuple[str, ...]:
-            out: List[str] = []
+        def uniq(xs: Iterable[str]) -> tuple[str, ...]:
+            out: list[str] = []
             for x in xs:
                 if x and x not in out:
                     out.append(x)
@@ -351,16 +351,16 @@ class Lexicon:
         )
 
     @classmethod
-    def from_entries(cls, entries: Iterable[Entry]) -> "Lexicon":
+    def from_entries(cls, entries: Iterable[Entry]) -> Lexicon:
         return cls(list(entries))
 
     @classmethod
     def load(
         cls,
-        data_dir: Optional[os.PathLike] = None,
+        data_dir: os.PathLike | None = None,
         min_conf: str = "B",
-        sources: Optional[Iterable[str]] = None,
-    ) -> "Lexicon":
+        sources: Iterable[str] | None = None,
+    ) -> Lexicon:
         """Load ``lexicon.tsv`` from *data_dir* (default: repo ``data/lexicon``).
 
         ``min_conf``: drop rows whose parse confidence is worse than this
@@ -375,7 +375,7 @@ class Lexicon:
             raise FileNotFoundError(f"{path} not found - run scripts/build_lexicon.py first")
         want = set(sources) if sources else None
         order = {"A": 0, "B": 1, "C": 2}
-        entries: List[Entry] = []
+        entries: list[Entry] = []
         for r in _read_tsv(path):
             e = Entry(
                 headword=r["headword"],
@@ -407,10 +407,10 @@ class Lexicon:
 
     def headwords(
         self,
-        kamloops: Optional[bool] = None,
+        kamloops: bool | None = None,
         min_sources: int = 1,
-        source: Optional[str] = None,
-    ) -> List[str]:
+        source: str | None = None,
+    ) -> list[str]:
         out = []
         for h, m in self._merged.items():
             if kamloops is not None and m.kamloops != kamloops:
@@ -422,11 +422,11 @@ class Lexicon:
             out.append(h)
         return sorted(out)
 
-    def sources(self) -> List[str]:
+    def sources(self) -> list[str]:
         return sorted({e.source_key for e in self.entries})
 
     # -- lookup ------------------------------------------------------------
-    def lookup(self, word: str) -> Optional[MergedEntry]:
+    def lookup(self, word: str) -> MergedEntry | None:
         """Exact lookup after normalization.  Also tries listed variants."""
         n = normalize_headword(word)
         m = self._merged.get(n)
@@ -434,21 +434,21 @@ class Lexicon:
             return m
         return self._variant_index().get(n)
 
-    def _variant_index(self) -> Dict[str, MergedEntry]:
+    def _variant_index(self) -> dict[str, MergedEntry]:
         idx = getattr(self, "_vidx", None)
         if idx is None:
             idx = {}
-            for h, m in self._merged.items():
+            for _h, m in self._merged.items():
                 for v in m.variants:
                     idx.setdefault(v, m)
             self._vidx = idx
         return idx
 
-    def entries_for(self, word: str) -> List[Entry]:
+    def entries_for(self, word: str) -> list[Entry]:
         m = self.lookup(word)
         return list(m.entries) if m else []
 
-    def variants_of(self, word: str) -> List[str]:
+    def variants_of(self, word: str) -> list[str]:
         """Headwords sharing the phonetic ``skeleton`` of *word* (INFERRED).
 
         Empty when the skeleton is a single letter, or has two letters and is
@@ -466,9 +466,9 @@ class Lexicon:
         word: str,
         max_dist: int = 2,
         limit: int = 5,
-        kamloops: Optional[bool] = None,
+        kamloops: bool | None = None,
         use_skeleton: bool = True,
-    ) -> List[Tuple[str, int, MergedEntry]]:
+    ) -> list[tuple[str, int, MergedEntry]]:
         """Nearest headwords by edit distance on the normalized form.
 
         Returns ``[(headword, distance, merged_entry), ...]`` sorted by
@@ -480,7 +480,7 @@ class Lexicon:
         n = normalize_headword(word)
         if not n:
             return []
-        hits: Dict[str, int] = {h: d for d, h in self._tree().query(n, max_dist)}
+        hits: dict[str, int] = {h: d for d, h in self._tree().query(n, max_dist)}
         sk = skeleton(n)
         if use_skeleton and max_dist >= 1 and " " not in n and len(sk) >= 2:
             for h in self._by_skel.get(sk, []):
@@ -495,13 +495,13 @@ class Lexicon:
         return rows[:limit]
 
     def best_match(
-        self, word: str, max_dist: int = 2, kamloops: Optional[bool] = None
-    ) -> Optional[Tuple[str, int, MergedEntry]]:
+        self, word: str, max_dist: int = 2, kamloops: bool | None = None
+    ) -> tuple[str, int, MergedEntry] | None:
         r = self.fuzzy(word, max_dist=max_dist, limit=1, kamloops=kamloops)
         return r[0] if r else None
 
     # -- convenience for decoders / generators -----------------------------
-    def word_list(self, **kw) -> List[str]:
+    def word_list(self, **kw) -> list[str]:
         """Sorted single-token headwords (no spaces) - handy for LM vocab."""
         return [h for h in self.headwords(**kw) if " " not in h]
 

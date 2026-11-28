@@ -207,7 +207,7 @@ def test_propose_pairs_keeps_at_most_400_ranked_by_distance_then_position():
     # 26 words within two edits of "a b c d e" and 26 of "f g h i j": 676 pairs from the cut in the middle alone
     def near(base, subs):
         out = [tuple(base)]
-        out += [tuple(base[:p]) + (s,) + tuple(base[p + 1 :]) for p in range(len(base)) for s in subs]
+        out += [(*tuple(base[:p]), s, *tuple(base[p + 1 :])) for p in range(len(base)) for s in subs]
         return out
 
     left, right = near("abcde", "xyzwv"), near("fghij", "xyzwv")
@@ -322,7 +322,7 @@ def test_pair_decoding_ranks_words_and_pairs_by_effective_score(tmp_path):
     ens = _toy_ensemble(tmp_path, WORDS)
     n = 14
     # word 0: both models read "K A _ T A"; word 1: "S A"; word 2: one model reads "K A _ T A", the other "M A _ T A"
-    outs, T = _handmade(ens, [["K A _ T A", "S A", "K A _ T A"], ["K A _ T A", "S A", "M A _ T A"]], n)
+    outs, _T = _handmade(ens, [["K A _ T A", "S A", "K A _ T A"], ["K A _ T A", "S A", "M A _ T A"]], n)
     arrs = [np.zeros((64, 8), np.uint8)] * 3
     rows = ens.read_batch(arrs, pair_penalty=8.0)
     assert [r["n_pair_proposals"] for r in rows] == [1, 0, 2]
@@ -390,7 +390,7 @@ def test_pair_penalty_decides_between_a_pair_and_a_word(tmp_path):
 def test_a_pair_is_scored_by_the_better_of_the_targets_with_and_without_the_separator(tmp_path):
     ens = _toy_ensemble(tmp_path, [("ka", "K A"), ("ta", "T A")])
     n = 14
-    outs, T = _handmade(ens, [["K A T A", "K A _ T A"], ["K A T A", "K A _ T A"]], n)
+    outs, _T = _handmade(ens, [["K A T A", "K A _ T A"], ["K A T A", "K A _ T A"]], n)
     rows = ens.read_batch([np.zeros((64, 8), np.uint8)] * 2, pair_penalty=8.0)
     for i in range(2):
         pair = next(e for e in rows[i]["top5"] if e["kind"] == "pair")
@@ -407,7 +407,7 @@ def test_the_better_target_is_chosen_for_the_ensemble_not_for_each_model(tmp_pat
     mean loss, not the mean of each model's own better target (which would hide the disagreement)."""
     ens = _toy_ensemble(tmp_path, [("ka", "K A"), ("ta", "T A")])
     n = 14
-    outs, T = _handmade(ens, [["K A _ T A"], ["K A T A"]], n)  # model 0 reads the separator, model 1 does not
+    outs, _T = _handmade(ens, [["K A _ T A"], ["K A T A"]], n)  # model 0 reads the separator, model 1 does not
     row = ens.read_batch([np.zeros((64, 8), np.uint8)], pair_penalty=8.0)[0]
     pair = next(e for e in row["top5"] if e["kind"] == "pair")
     with_sep, without = ("K A _ T A", "K A T A")
@@ -560,6 +560,7 @@ def _stage_a_page(pages, book="bk", leaf=1, widths=(120, 90, 150)):
 
 def _random_model_files(tmp_path, n=2):
     import torch
+
     from chinukpipa.htr.data import vocab
     from chinukpipa.htr.model import CRNN
 
@@ -587,7 +588,7 @@ def _run_readcrops(monkeypatch, argv):
     from chinukpipa.text import readcrops
 
     monkeypatch.setattr(readcrops, "Pool", _SerialPool)
-    monkeypatch.setattr(sys, "argv", ["readcrops"] + argv)
+    monkeypatch.setattr(sys, "argv", ["readcrops", *argv])
     readcrops.main()
 
 
@@ -611,9 +612,9 @@ def test_readcrops_options_reach_the_ensemble_and_the_files(tmp_path, monkeypatc
         "--workers",
         "1",
     ]
-    _run_readcrops(monkeypatch, common + ["--out-dir", str(tmp_path / "plain")])
+    _run_readcrops(monkeypatch, [*common, "--out-dir", str(tmp_path / "plain")])
     _run_readcrops(
-        monkeypatch, common + ["--extra-lexicon", brief, "--pair-penalty", "8", "--out-dir", str(tmp_path / "pair")]
+        monkeypatch, [*common, "--extra-lexicon", brief, "--pair-penalty", "8", "--out-dir", str(tmp_path / "pair")]
     )
     plain = json.load(open(tmp_path / "plain" / "bk_1_read.json", encoding="utf-8"))
     pair = json.load(open(tmp_path / "pair" / "bk_1_read.json", encoding="utf-8"))
@@ -680,14 +681,14 @@ def test_remerge_must_be_run_with_the_stage_b_penalty_and_records_it(tmp_path, m
         "1",
     ]
     _run_readcrops(
-        monkeypatch, read_args + ["--pair-penalty", "8", "--extra-lexicon", brief, "--out-dir", str(tmp_path / "read8")]
+        monkeypatch, [*read_args, "--pair-penalty", "8", "--extra-lexicon", brief, "--out-dir", str(tmp_path / "read8")]
     )
-    _run_readcrops(monkeypatch, read_args + ["--out-dir", str(tmp_path / "read")])
-    _run_readcrops(monkeypatch, read_args + ["--extra-lexicon", brief, "--out-dir", str(tmp_path / "readb")])
+    _run_readcrops(monkeypatch, [*read_args, "--out-dir", str(tmp_path / "read")])
+    _run_readcrops(monkeypatch, [*read_args, "--extra-lexicon", brief, "--out-dir", str(tmp_path / "readb")])
     # a negative penalty puts pairs first wherever there is a proposal: the joins must still not change
     _run_readcrops(
         monkeypatch,
-        read_args + ["--pair-penalty", "-20", "--extra-lexicon", brief, "--out-dir", str(tmp_path / "read-20")],
+        [*read_args, "--pair-penalty", "-20", "--extra-lexicon", brief, "--out-dir", str(tmp_path / "read-20")],
     )
 
     def run(read_dir, out_dir, *flags):

@@ -358,13 +358,13 @@ class MixDataset(Dataset):
         self.datasets = [d for d, _ in parts]
         self.indices = [None if ix is None else np.asarray(ix, dtype=np.int64) for _, ix in parts]
         sizes = [len(d) if ix is None else len(ix) for d, ix in zip(self.datasets, self.indices)]
-        self.cum = np.cumsum([0] + sizes)
+        self.cum = np.cumsum([0, *sizes])
 
     def __len__(self):
         return int(self.cum[-1])
 
     def __getitem__(self, key):
-        i, scale, aug = (tuple(key) + (None, None))[:3] if isinstance(key, tuple) else (key, None, None)
+        i, scale, aug = (*key, None, None)[:3] if isinstance(key, tuple) else (key, None, None)
         p = int(np.searchsorted(self.cum, i, side="right")) - 1
         j = i - int(self.cum[p])
         if self.indices[p] is not None:

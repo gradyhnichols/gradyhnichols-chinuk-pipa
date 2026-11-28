@@ -83,62 +83,62 @@ def check_structure(signs_doc, brief_doc, err):
     ids = [s["id"] for s in signs]
     dup = {i for i in ids if ids.count(i) > 1}
     if dup:
-        err("duplicate sign ids: %s" % sorted(dup))
+        err(f"duplicate sign ids: {sorted(dup)}")
     idset = set(ids)
     for s in signs:
         i = s.get("id", "?")
         for f in SIGN_REQUIRED:
             if f not in s:
-                err("%s: missing field %s" % (i, f))
+                err(f"{i}: missing field {f}")
         if not re.fullmatch(r"[A-Za-z0-9_]+", str(i)):
-            err("%s: id is not ascii [A-Za-z0-9_]" % i)
+            err(f"{i}: id is not ascii [A-Za-z0-9_]")
         if s.get("category") not in CATEGORIES:
-            err("%s: bad category %r" % (i, s.get("category")))
+            err("{}: bad category {!r}".format(i, s.get("category")))
         if s.get("confidence") not in CONFIDENCE:
-            err("%s: bad confidence %r" % (i, s.get("confidence")))
+            err("{}: bad confidence {!r}".format(i, s.get("confidence")))
         for cp in flat(s.get("unicode")) + flat(s.get("unicode_variants")):
             toks = re.findall(r"U\+[0-9A-Fa-f]+", str(cp))
             if not toks:
-                err("%s: unicode entry %r has no U+ token" % (i, cp))
+                err(f"{i}: unicode entry {cp!r} has no U+ token")
             for t in toks:
                 if not CP_RE.fullmatch(t):
-                    err("%s: malformed code point %r" % (i, t))
+                    err(f"{i}: malformed code point {t!r}")
         for c in s.get("confusables") or []:
             if c not in idset:
-                err("%s: confusable %r is not a sign id" % (i, c))
+                err(f"{i}: confusable {c!r} is not a sign id")
             if c == i:
-                err("%s: lists itself as confusable" % i)
+                err(f"{i}: lists itself as confusable")
         if s.get("same_shape_as") is not None and s["same_shape_as"] not in idset:
-            err("%s: same_shape_as %r is not a sign id" % (i, s["same_shape_as"]))
+            err("{}: same_shape_as {!r} is not a sign id".format(i, s["same_shape_as"]))
         if not s.get("sources"):
-            err("%s: empty sources" % i)
+            err(f"{i}: empty sources")
         else:
             for src in s["sources"]:
                 if str(src).startswith("("):
                     continue  # a parenthesised note such as '(page not located)' is not a citation
                 head = re.split(r"[ ,;:(]", str(src), maxsplit=1)[0]
                 if keys and head not in keys:
-                    err("%s: source %r does not start with a declared source key (%s)" % (i, src, head))
+                    err(f"{i}: source {src!r} does not start with a declared source key ({head})")
         for fld, st in (s.get("labels") or {}).items():
             if not any(w in str(st) for w in STATUS):
-                err("%s: label %s=%r has no status word" % (i, fld, st))
+                err(f"{i}: label {fld}={st!r} has no status word")
     items = brief_doc["items"]
     bids = [b["id"] for b in items]
     bdup = {i for i in bids if bids.count(i) > 1}
     if bdup:
-        err("duplicate brief-form ids: %s" % sorted(bdup))
+        err(f"duplicate brief-form ids: {sorted(bdup)}")
     for b in items:
         i = b.get("id", "?")
         for f in BRIEF_REQUIRED:
             if f not in b:
-                err("brief %s: missing field %s" % (i, f))
+                err(f"brief {i}: missing field {f}")
         if b.get("confidence") not in CONFIDENCE:
-            err("brief %s: bad confidence %r" % (i, b.get("confidence")))
+            err("brief {}: bad confidence {!r}".format(i, b.get("confidence")))
         if not any(w in str(b.get("label")) for w in STATUS):
-            err("brief %s: label %r has no status word" % (i, b.get("label")))
+            err("brief {}: label {!r} has no status word".format(i, b.get("label")))
         for cp in cps_of(b.get("unicode")):
             if not (0 < cp <= 0x10FFFF):
-                err("brief %s: code point out of range" % i)
+                err(f"brief {i}: code point out of range")
     return signs, items
 
 

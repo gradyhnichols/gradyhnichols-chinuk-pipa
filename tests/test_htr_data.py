@@ -35,7 +35,7 @@ def test_memory_mapped_cache_round_trip(tmp_path):
     clone = pickle.loads(pickle.dumps(ds))  # what a DataLoader worker process receives
     assert all(m is None for m in clone._flat)
     for i in (0, 3, 28):
-        x, y, _ = clone[i]
+        x, _y, _ = clone[i]
         k = int(ds.items[i][2][1:])
         assert x.shape[-1] == ds.widths()[i]
         assert abs(float(x.max()) - (1 - k / 255)) < 1e-6
@@ -69,7 +69,7 @@ def test_sampler_drawn_scales_reach_the_samples(tmp_path):
             assert 1 / 1.3 - 1e-9 <= m <= 1.3 + 1e-9
             x, _, _ = mix[(i, m, aug)]
             assert x.shape[1] == 64
-    x1, y1, _ = mix[3]  # plain integer keys still work (index 3 of part 0 = item 5)
+    _x1, y1, _ = mix[3]  # plain integer keys still work (index 3 of part 0 = item 5)
     assert y1 == SynthDataset([d], vocab())[5][1]
 
 

@@ -171,7 +171,7 @@ def main():
                 continue
             arr = np.asarray(im.convert("L"))
             xs = [to_tensor(im) if s == 1 else to_tensor(Image.fromarray(rescale(arr, s))) for s in tta]
-            seqs = [toks] + list(alts.values())
+            seqs = [toks, *alts.values()]
             targets = [torch.tensor(encode(s, v)) for s in seqs]
             tot = torch.zeros(len(seqs))
             for m in models:

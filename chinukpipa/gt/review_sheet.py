@@ -5,7 +5,10 @@ ROWS.jsonl rows need `id` and either `latin_ocr`/`gloss_ocr` (harvest proposals)
 (annotations); crops are `<id>_{latin,shorthand,gloss}.png` as written by harvest_vocab or make_crops.
 """
 
-import json, os, sys
+import json
+import os
+import sys
+
 from PIL import Image, ImageDraw, ImageFont
 
 

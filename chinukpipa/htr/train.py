@@ -62,7 +62,7 @@ def evaluate(model, loader, v, device, keep=0):
     model.eval()
     errs = refs = exact = n = 0
     samples = []
-    for X, targets, lengths, widths, txt in loader:
+    for X, _targets, _lengths, _widths, txt in loader:
         hyp = greedy_decode(model(as_float(X.to(device))))
         for h, ref in zip(hyp, txt):
             r = ref.split()
