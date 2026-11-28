@@ -42,6 +42,7 @@ import sys
 import time
 from collections.abc import Sequence
 from multiprocessing import Pool
+from typing import Any
 
 import numpy as np
 from PIL import Image
@@ -168,7 +169,7 @@ class Ensemble:
         self.keys, self.heads = list(heads), heads
         tg = [[idx[t] for t in k.split()] for k in self.keys]
         self.token_class, self.cand_classes = idx, tg  # token -> class index; each candidate as class indices
-        self._pair_index = None  # built on first use (see pair_index)
+        self._pair_index: twoword.DeletionIndex | None = None  # built on first use (see pair_index)
         self.N = len(tg)
         self.tflat = torch.tensor([x for t in tg for x in t], dtype=torch.long, device=self.dev)
         self.tlen = torch.tensor([len(t) for t in tg], dtype=torch.long, device=self.dev)
@@ -289,7 +290,7 @@ class Ensemble:
             frees = [[self.greedy(lp[: int(T[i]), i : i + 1])[0] for lp in outs] for i in range(len(arrs))]
             # free_best: of the models' own free readings, the one with the lowest mean CTC loss under the ensemble
             # (comparable with the word-list scores; used to decide when a word is probably not in the list)
-            fbest = []
+            fbest: list[tuple[list[int], float] | None] = []
             for i in range(len(arrs)):
                 seqs = []
                 for fr in frees[i]:
@@ -346,7 +347,7 @@ class Ensemble:
                         "p_rel": round(math.exp(-s - logz[i]), 4) if ok and math.isfinite(logz[i]) else 0.0,
                     }
                 )
-            if pairs is not None:
+            if pairs is not None and pair_penalty is not None:
                 top = self._merged_top(vals[i], order[i], pairs[i], pair_penalty, logz[i], k)
             row = {
                 "free_tokens": " ".join(f0),
@@ -357,11 +358,11 @@ class Ensemble:
                 "frames": int(T[i]),
                 "top5": top,
                 "free_best": None
-                if fbest[i] is None
+                if (fb := fbest[i]) is None
                 else {
-                    "tokens": " ".join(self.v[j - 1] for j in fbest[i][0]),
-                    "roman": self.to_roman([self.v[j - 1] for j in fbest[i][0]]),
-                    "score": round(fbest[i][1], 3),
+                    "tokens": " ".join(self.v[j - 1] for j in fb[0]),
+                    "roman": self.to_roman([self.v[j - 1] for j in fb[0]]),
+                    "score": round(fb[1], 3),
                 },
             }
             if pairs is not None:
@@ -428,16 +429,18 @@ class Ensemble:
         raw_word = dict(zip(order, vals, strict=True))
         raw_pair = {(ia, ib): x for ia, ib, x in pairs}
         singles = [(r3(v), j) for v, j in zip(vals, order, strict=True)]
-        top = []
+        top: list[dict] = []
         for kind, ja, jb, loss, score in twoword.merge_ranked(
             singles, [(ia, ib, r3(x)) for ia, ib, x in pairs], penalty, k
         ):
             ok = math.isfinite(score)
             raw = raw_word[ja] if kind == "word" else raw_pair[(ja, jb)] + penalty
             key = self.keys[ja]
+            entry: dict[str, Any]
             if kind == "word":
                 entry = {"headword": self.heads[key][0], "also": self.heads[key][1:4], "tokens": key}
             else:
+                assert jb is not None  # a pair always has a second word
                 key_b = self.keys[jb]
                 entry = {
                     "headword": f"{self.heads[key][0]} + {self.heads[key_b][0]}",
@@ -458,7 +461,8 @@ class Ensemble:
 
 def batches_by_width(arrs, max_batch: int, max_pixels: int):
     order = sorted(range(len(arrs)), key=lambda i: arrs[i].shape[1])
-    cur, w = [], 0
+    cur: list[int] = []
+    w = 0
     for i in order:
         wi = arrs[i].shape[1]
         if cur and (len(cur) >= max_batch or (len(cur) + 1) * max(w, wi) > max_pixels):
@@ -696,7 +700,7 @@ def summarize(book: str, out_dir: str, scale, table, sec: float) -> None:
 if __name__ == "__main__":
     main()
     sys.stdout.flush()
-    if os.name == "nt":
+    if sys.platform == "win32":
         # Some Windows CUDA installs crash while unloading libraries at exit, after the work is done. Every output
         # is written and closed by now, so end the process at once (same as htr/train.py's exit_now).
         import ctypes

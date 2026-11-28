@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+from typing import Any
 
 MARGINS = (-2, 0, 1, 2, 3, 4, 6, 8, 1e9)  # 1e9: never use the free reading when the list has an answer
 
@@ -81,7 +82,7 @@ def hybrid_right(w: dict, ref: str, margin: float) -> bool:
     fb = w.get("free_best")
     if fb and (not t1 or t1["score"] is None or fb["score"] + margin < t1["score"]):
         return fb["tokens"] == ref
-    return bool(t1) and t1["tokens"] == ref
+    return bool(t1 and t1["tokens"] == ref)
 
 
 def score_read(al: list[dict], d: dict, margins=MARGINS, merge_rule: bool = False) -> dict:
@@ -100,14 +101,14 @@ def score_read(al: list[dict], d: dict, margins=MARGINS, merge_rule: bool = Fals
         if w is None:  # box not classed as a word by the segmenter: no reading
             continue
         t1 = w["top5"][0] if w["top5"] else None
-        res["top1"] += k * (bool(t1) and t1["tokens"] == ref)
+        res["top1"] += k * bool(t1 and t1["tokens"] == ref)
         res["top5"] += k * any(t["tokens"] == ref for t in w["top5"])
         res["free"] += k * (w["free_tokens"] == ref)
         fb = w.get("free_best")
-        res["free_best"] += k * (bool(fb) and fb["tokens"] == ref)
+        res["free_best"] += k * bool(fb and fb["tokens"] == ref)
         for m in hyb:
             hyb[m] += k * hybrid_right(w, ref, m)
-    out = {k: percent(v, n) for k, v in res.items()}
+    out: dict[str, Any] = {k: percent(v, n) for k, v in res.items()}
     out["hybrid"] = {str(m): percent(v, n) for m, v in hyb.items()}
     return out
 
@@ -130,15 +131,15 @@ def score_merged(al: list[dict], d: dict, margins=MARGINS, merge_rule: bool = Fa
         if w is None or r["unit_kind"] not in scorable:  # a box that holds two words is never right
             continue
         t1 = w["top5"][0] if w["top5"] else None
-        ok = bool(t1) and t1["tokens"] == ref
+        ok = bool(t1 and t1["tokens"] == ref)
         res["top1"] += k * ok
         kinds[r["unit_kind"]] = kinds.get(r["unit_kind"], 0) + k * ok
         res["top5"] += k * any(t["tokens"] == ref for t in w["top5"])
         fb = w.get("free_best")
-        res["free_best"] += k * (bool(fb) and fb["tokens"] == ref)
+        res["free_best"] += k * bool(fb and fb["tokens"] == ref)
         for m in hyb:
             hyb[m] += k * hybrid_right(w, ref, m)
-    out = {k: percent(v, n) for k, v in res.items()}
+    out: dict[str, Any] = {k: percent(v, n) for k, v in res.items()}
     out["right_by_unit_kind"] = kinds
     out["single_words_lost_to_wrong_joins"] = wrong_join
     out["joins"] = d["joins"]

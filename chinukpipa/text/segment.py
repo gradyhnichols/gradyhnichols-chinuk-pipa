@@ -38,6 +38,7 @@ import argparse
 import json
 import os
 from dataclasses import asdict, dataclass, field
+from typing import Any
 
 import cv2
 import numpy as np
@@ -154,7 +155,9 @@ def load_and_prepare(item_dir: str, leaf: int, angle: float | None = None):
         hm, vm = find_rules(binary)  # long rules can have a slightly different angle from the text
         angle = estimate_skew(binary & ~hm & ~vm)
     if abs(angle) >= 0.05:
-        im = Image.fromarray((norm * 255).astype(np.uint8)).rotate(angle, resample=Image.BICUBIC, fillcolor=255)
+        im = Image.fromarray((norm * 255).astype(np.uint8)).rotate(
+            angle, resample=Image.Resampling.BICUBIC, fillcolor=255
+        )
         norm = np.asarray(im, dtype=np.float32) / 255.0
         binary = binarize(norm, thr)[0]
     return norm, binary, angle, thr
@@ -238,7 +241,7 @@ def mark_frame(comps: list[Comp], page_w: int, page_h: int, h_ref: float, sw: fl
 
     small = [c for c in comps if small_of(c)]
     words = [c for c in comps if c.role == "text" and c.area >= 0.25 * word_area]
-    found = []
+    found: list[dict[str, Any]] = []
     tol = max(2.5 * sw, 0.12 * h_ref)
     for axis in ("x", "y"):
         key = (lambda c: c.cx) if axis == "x" else (lambda c: c.cy)
@@ -494,7 +497,7 @@ def gap_threshold(all_gaps: list[float], h_med: float, bandwidth: float = 0.15):
     page whose words have about four pieces or more on average, a true word-gap valley would be rejected too.
     0.3 x h_med is the last resort (fewer than 8 gaps). Returns (threshold_px, stats)."""
     g = np.array([x for x in all_gaps if x >= 1], float)
-    stats = {"n_gaps": len(g)}
+    stats: dict[str, Any] = {"n_gaps": len(g)}
     if len(g) < 8:
         stats["method"] = "fallback (few gaps)"
         return 0.3 * h_med, stats
@@ -589,7 +592,8 @@ def roman_runs(cs: list[Comp], h_med: float) -> set[int]:
     baseline (typeset Roman or italic text: most letters end at the same height). Duployan words are mostly one
     to three joined components, and their pieces do not share a baseline."""
     cs = sorted(cs, key=lambda c: c.bbox[0])
-    out, run = set(), []
+    out: set = set()
+    run: list = []
 
     def flush():
         if len(run) >= 6:
@@ -876,7 +880,7 @@ def draw_overlay(norm: np.ndarray, seg: dict, path: str, max_side: int = 2400):
     im = Image.fromarray((norm * 255).astype(np.uint8)).convert("RGB")
     f = min(1.0, max_side / max(im.size))
     if f < 1:
-        im = im.resize((int(im.width * f), int(im.height * f)), Image.LANCZOS)
+        im = im.resize((int(im.width * f), int(im.height * f)), Image.Resampling.LANCZOS)
     d = ImageDraw.Draw(im)
     font = _font(max(14, int(30 * f)))
     small = _font(max(10, int(20 * f)))

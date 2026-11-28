@@ -140,7 +140,7 @@ def merge_ranked(
     B, loss)] in proposal order. Returns [(kind, position of A or of the word, position of B or None, loss,
     effective score)], lowest effective score first ("word" before "pair" and earlier before later when scores are
     equal; infinite scores last)."""
-    entries = [("word", j, None, loss, loss) for loss, j in singles]
+    entries: list[tuple[str, int, int | None, float, float]] = [("word", j, None, loss, loss) for loss, j in singles]
     entries += [("pair", ia, ib, loss, loss + penalty) for ia, ib, loss in pairs]
     entries.sort(key=lambda e: e[4])  # stable: ties keep the order above
     return entries[:k]

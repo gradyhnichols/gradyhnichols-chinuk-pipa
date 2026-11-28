@@ -60,7 +60,7 @@ def normalize(
         f = (height - 4) / h
         w, h = max(1, round(w * f)), height - 4
     w = min(w, max_w)
-    small = im.convert("L").resize((w, h), Image.LANCZOS)
+    small = im.convert("L").resize((w, h), Image.Resampling.LANCZOS)
     canvas = Image.new("L", (max(w + 8, 16), height), 255)
     canvas.paste(small, (4, (height - h) // 2))
     return canvas
@@ -80,7 +80,7 @@ def rescale(a: np.ndarray, mult: float, height: int = 64, max_w: int = 640) -> n
         f = (height - 4) / h
         w, h = max(1, round(w * f)), height - 4
     w = min(w, max_w)
-    small = crop.resize((w, h), Image.BILINEAR)
+    small = crop.resize((w, h), Image.Resampling.BILINEAR)
     canvas = Image.new("L", (max(w + 8, 16), height), 255)
     canvas.paste(small, (4, (height - h) // 2))
     return np.asarray(canvas)

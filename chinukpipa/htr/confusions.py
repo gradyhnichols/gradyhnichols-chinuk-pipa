@@ -28,7 +28,8 @@ def align(ref: list[str], hyp: list[str]):
     for i in range(1, n + 1):
         for j in range(1, m + 1):
             d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]))
-    out, i, j = [], n, m
+    out: list[tuple[str | None, str | None]] = []
+    i, j = n, m
     while i or j:
         if i and j and d[i][j] == d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]):
             out.append((ref[i - 1], hyp[j - 1]))

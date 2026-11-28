@@ -339,7 +339,7 @@ def exit_now(code: int = 0) -> None:
     their work is done, even with os._exit; outputs are written and closed before this is called."""
     sys.stdout.flush()
     sys.stderr.flush()
-    if os.name == "nt":
+    if sys.platform == "win32":
         import ctypes
 
         k = ctypes.windll.kernel32

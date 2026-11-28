@@ -19,6 +19,7 @@ import argparse
 import json
 from math import comb
 from pathlib import Path
+from typing import Any
 
 from chinukpipa.jsonio import read_json
 
@@ -42,7 +43,7 @@ def compare(rows_a: list[dict], rows_b: list[dict], ids: set[str] | None = None)
     a = {r["id"]: r for r in rows_a}
     b = {r["id"]: r for r in rows_b}
     common = sorted(set(a) & set(b) & ids if ids is not None else set(a) & set(b))
-    out = {"n": len(common), "only_in_a": len(set(a) - set(b)), "only_in_b": len(set(b) - set(a))}
+    out: dict[str, Any] = {"n": len(common), "only_in_a": len(set(a) - set(b)), "only_in_b": len(set(b) - set(a))}
     for name, ok in MEASURES.items():
         ra = [ok(a[i]) for i in common]
         rb = [ok(b[i]) for i in common]
@@ -52,7 +53,7 @@ def compare(rows_a: list[dict], rows_b: list[dict], ids: set[str] | None = None)
     return out
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("a")
     ap.add_argument("b")

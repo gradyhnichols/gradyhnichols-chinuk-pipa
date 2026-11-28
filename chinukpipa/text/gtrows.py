@@ -35,6 +35,7 @@ import argparse
 import glob
 import json
 import os
+from typing import Any
 
 import numpy as np
 from PIL import Image
@@ -219,17 +220,17 @@ def score(
             c["top5_in_list"] += ref in top
     if c["no_reading"]:
         raise SystemExit(f"{c['no_reading']} labelled rows have no reading: read every page packed for them")
-    n, m = max(1, c["words"]), max(1, c["in_list"])
-    out = {
+    n_words, n_in_list = max(1, c["words"]), max(1, c["in_list"])
+    out: dict[str, Any] = {
         "words": c["words"],
-        "list_first_choice": round(c["top1"] / n, 4),
-        "list_top5": round(c["top5"] / n, 4),
-        "free_exact": round(c["free"] / n, 4),
-        "free_best_exact": round(c["free_best"] / n, 4),
+        "list_first_choice": round(c["top1"] / n_words, 4),
+        "list_top5": round(c["top5"] / n_words, 4),
+        "free_exact": round(c["free"] / n_words, 4),
+        "free_best_exact": round(c["free_best"] / n_words, 4),
         "free_token_error_rate": round(c["edits"] / max(1, c["ref_tokens"]), 4),
         "in_list": c["in_list"],
-        "in_list_first_choice": round(c["top1_in_list"] / m, 4),
-        "in_list_top5": round(c["top5_in_list"] / m, 4),
+        "in_list_first_choice": round(c["top1_in_list"] / n_in_list, 4),
+        "in_list_top5": round(c["top5_in_list"] / n_in_list, 4),
         "counts": c,
     }
     if penalties and penalties != {None}:

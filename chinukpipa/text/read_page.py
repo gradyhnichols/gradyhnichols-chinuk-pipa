@@ -239,7 +239,7 @@ def review_sheets(
             d.line([(0, y - 4), (width, y - 4)], fill=(200, 200, 200))
             d.text((col_x[0] + 4, y + 4), f"L{r['line']}.{r['index']}", fill="black", font=font)
             c = im.copy()
-            c.thumbnail((crop_w, crop_h), Image.LANCZOS)
+            c.thumbnail((crop_w, crop_h), Image.Resampling.LANCZOS)
             sheet.paste(c.convert("RGB"), (col_x[1], y))
             ft = r["free_tokens"] or "(nothing)"
             d.text((col_x[2] + 4, y + 2), ft[:34], fill=(0, 0, 160), font=small)

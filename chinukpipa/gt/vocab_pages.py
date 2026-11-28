@@ -24,7 +24,10 @@ def load_ia_page(item_dir: str, page_index: int) -> Image.Image:
     tp = os.path.join(item_dir, f"{item}_orig_jp2.tar")
     with tarfile.open(tp) as t:
         names = sorted(m.name for m in t.getmembers() if m.name.lower().endswith(".jp2"))
-        im = Image.open(io.BytesIO(t.extractfile(names[page_index]).read()))
+        member = t.extractfile(names[page_index])
+        if member is None:
+            raise ValueError(f"{names[page_index]} in {tp} is not a regular file")
+        im = Image.open(io.BytesIO(member.read()))
         im.load()
     return im.convert("L")
 
@@ -116,7 +119,7 @@ def estimate_skew(gray: Image.Image, max_deg: float = 3.0, step: float = 0.1) ->
     im = Image.fromarray(b)
     best = (0.0, -1.0)
     for a in np.arange(-max_deg, max_deg + 1e-9, step):
-        prof = np.asarray(im.rotate(a, resample=Image.BILINEAR, fillcolor=0), dtype=np.float32).sum(1)
+        prof = np.asarray(im.rotate(a, resample=Image.Resampling.BILINEAR, fillcolor=0), dtype=np.float32).sum(1)
         score = float(np.var(np.diff(prof)))
         if score > best[1]:
             best = (float(a), score)
@@ -127,7 +130,7 @@ def deskew(gray: Image.Image) -> tuple[Image.Image, float]:
     a = estimate_skew(gray)
     if abs(a) < 0.05:
         return gray, 0.0
-    return gray.rotate(a, resample=Image.BICUBIC, fillcolor=255, expand=False), a
+    return gray.rotate(a, resample=Image.Resampling.BICUBIC, fillcolor=255, expand=False), a
 
 
 def segment_page(gray: Image.Image, *, min_row_h: int = 25, merge_gap: int = 7):

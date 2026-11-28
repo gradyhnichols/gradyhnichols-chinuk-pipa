@@ -65,7 +65,10 @@ def _read_member(item_dir: str, leaf: int) -> tuple[Image.Image, bool]:
     if os.path.exists(tar_path):
         with tarfile.open(tar_path) as t:
             names = sorted(m.name for m in t.getmembers() if m.name.lower().endswith(".jp2"))
-            im = Image.open(io.BytesIO(t.extractfile(names[leaf]).read()))
+            member = t.extractfile(names[leaf])
+            if member is None:
+                raise ValueError(f"{names[leaf]} in {tar_path} is not a regular file")
+            im = Image.open(io.BytesIO(member.read()))
             im.load()
         return im, True
     zip_path = os.path.join(item_dir, f"{item}_jp2.zip")
@@ -108,6 +111,6 @@ if __name__ == "__main__":
     a = ap.parse_args()
     page = load_page(a.item_dir, a.leaf)
     if a.max_side:
-        page.thumbnail((a.max_side, a.max_side), Image.LANCZOS)
+        page.thumbnail((a.max_side, a.max_side), Image.Resampling.LANCZOS)
     page.save(a.out)
     print(a.out, page.size)

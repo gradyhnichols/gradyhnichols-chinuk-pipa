@@ -89,7 +89,7 @@ def latin_to_tokens(
                 else:
                     raise ValueError(f"no token for {ch!r} in {raw!r}")
         if collapse_doubles:
-            dedup = []
+            dedup: list = []
             for t in toks:
                 if dedup and t == dedup[-1] and t not in _VOWEL_TOKENS and t not in _W_DIPHTHONGS:
                     continue  # doubled consonant letters in Roman spelling = one sign

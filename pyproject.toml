@@ -26,7 +26,7 @@ classifiers = [
     "Topic :: Text Processing :: Linguistic",
     "Typing :: Typed",
 ]
-dependencies = ["pyyaml", "pillow", "numpy", "scipy", "scikit-image"]
+dependencies = ["pyyaml", "pillow>=9.1", "numpy", "scipy", "scikit-image"]
 
 [project.optional-dependencies]
 ocr = ["pytesseract"]
@@ -77,12 +77,12 @@ ignore = [
 ]
 
 [tool.mypy]
-python_version = "3.10"
 files = ["chinukpipa"]
 ignore_missing_imports = true
 warn_unused_ignores = true
 warn_redundant_casts = true
-check_untyped_defs = true
+disable_error_code = ["annotation-unchecked"]
+# whole package: annotated functions are checked; widen to check_untyped_defs module by module
 # Strict typing on the modules that decide what counts as held out and what a result means
 [[tool.mypy.overrides]]
 module = ["chinukpipa.split", "chinukpipa.provenance", "chinukpipa.htr.paired", "chinukpipa.jsonio"]

@@ -16,7 +16,9 @@ import hashlib
 import os
 import platform
 import subprocess
+from collections.abc import Iterable
 from importlib import metadata
+from typing import Any
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _PACKAGES = ("torch", "numpy", "scipy", "scikit-image", "pillow", "opencv-python-headless", "uharfbuzz", "fonttools")
@@ -33,7 +35,7 @@ def sha256_file(path: str) -> str:
 def git_state(root: str = _ROOT) -> dict:
     """Commit, branch and dirty flag of the repository; {} where git or the repository is missing."""
 
-    def run(*args):
+    def run(*args: str) -> str:
         return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, check=True).stdout.strip()
 
     try:
@@ -46,17 +48,17 @@ def git_state(root: str = _ROOT) -> dict:
         return {}
 
 
-def package_versions(names=_PACKAGES) -> dict:
-    out = {}
+def package_versions(names: Iterable[str] = _PACKAGES) -> dict[str, str]:
+    out: dict[str, str] = {}
     for n in names:
         with contextlib.suppress(metadata.PackageNotFoundError):
             out[n] = metadata.version(n)
     return out
 
 
-def run_provenance(data_files=()) -> dict:
-    data = {}
+def run_provenance(data_files: Iterable[str | None] = ()) -> dict[str, Any]:
+    data: dict[str, dict[str, Any]] = {}
     for p in data_files:
-        if os.path.isfile(p):
+        if p and os.path.isfile(p):
             data[p] = {"sha256": sha256_file(p), "bytes": os.path.getsize(p)}
     return {"git": git_state(), "python": platform.python_version(), "packages": package_versions(), "data": data}

@@ -50,8 +50,8 @@ def page_homography(src: Image.Image, dst: Image.Image, scale: float = 0.5):
     good = [a for a, b in (p for p in m if len(p) == 2) if a.distance < 0.8 * b.distance]
     if len(good) < 20:
         return None, len(good)
-    ps = np.float32([ks[g.queryIdx].pt for g in good]) / scale
-    pd = np.float32([kd[g.trainIdx].pt for g in good]) / scale
+    ps = np.array([ks[g.queryIdx].pt for g in good], dtype=np.float32) / scale
+    pd = np.array([kd[g.trainIdx].pt for g in good], dtype=np.float32) / scale
     H, inl = cv2.findHomography(ps, pd, cv2.RANSAC, 6.0)
     return H, int(inl.sum()) if inl is not None else 0
 

@@ -39,7 +39,7 @@ def token_sources(word: str):
                 lat, tok = w[i], "OO"  # lone w, as in latin_to_tokens
             toks.append((tok, lat, w[i - 1] if i else "^", w[i + len(lat)] if i + len(lat) < len(w) else "$"))
             i += len(lat)
-        dedup = []
+        dedup: list = []
         for t in toks:
             if dedup and t[0] == dedup[-1][0] and t[0] not in T._VOWEL_TOKENS and t[0] not in T._W_DIPHTHONGS:
                 continue

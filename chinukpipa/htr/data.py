@@ -51,10 +51,16 @@ def augment(im: Image.Image, rng: random.Random) -> Image.Image:
     """Gentle geometric augmentation only (small shear/rotation/scale)."""
     w, h = im.size
     sh = rng.uniform(-0.15, 0.15)
-    im = im.transform(im.size, Image.AFFINE, (1, sh, -sh * h / 2, 0, 1, 0), resample=Image.BILINEAR, fillcolor=255)
-    im = im.rotate(rng.uniform(-2, 2), resample=Image.BILINEAR, fillcolor=255)
+    im = im.transform(
+        im.size,
+        Image.Transform.AFFINE,
+        (1, sh, -sh * h / 2, 0, 1, 0),
+        resample=Image.Resampling.BILINEAR,
+        fillcolor=255,
+    )
+    im = im.rotate(rng.uniform(-2, 2), resample=Image.Resampling.BILINEAR, fillcolor=255)
     s = rng.uniform(0.9, 1.1)
-    return im.resize((max(8, int(w * s)), h), Image.BILINEAR)
+    return im.resize((max(8, int(w * s)), h), Image.Resampling.BILINEAR)
 
 
 def _cache_paths(d: str) -> tuple[str, str]:
@@ -80,7 +86,12 @@ def _build_dir_cache(d: str, paths: list[str]) -> None:
             flat, shapes = z["flat"], z["shapes"]
         except Exception:  # damaged or partial: decode again
             flat = None
-    if flat is None or len(shapes) != len(paths) or int((shapes[:, 0] * shapes[:, 1]).sum()) != len(flat):
+    if (
+        flat is None
+        or shapes is None
+        or len(shapes) != len(paths)
+        or int((shapes[:, 0] * shapes[:, 1]).sum()) != len(flat)
+    ):
         arrs = [np.asarray(Image.open(p).convert("L"), dtype=np.uint8) for p in paths]
         flat = np.concatenate([a.ravel() for a in arrs])
         shapes = np.array([a.shape for a in arrs])
@@ -398,7 +409,8 @@ def dataset_widths(ds) -> np.ndarray | None:
         return None if w is None else w[np.asarray(ds.indices, dtype=np.int64)]
     if isinstance(ds, ConcatDataset):
         parts = [dataset_widths(d) for d in ds.datasets]
-        return None if any(p is None for p in parts) else np.concatenate(parts)
+        present = [p for p in parts if p is not None]
+        return None if len(present) < len(parts) else np.concatenate(present)
     return ds.widths() if hasattr(ds, "widths") else None
 
 

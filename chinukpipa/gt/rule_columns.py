@@ -63,7 +63,7 @@ def find_rules(comps, page_w: int, max_dot: int = 900, min_dots: int = 8, tol: i
             # a rule's dots are many and spread down the whole page
             score = float(sel.sum() * (np.percentile(ys[sel], 90) - np.percentile(ys[sel], 10)))
             cands.append((score, m))
-    rules = []
+    rules: list = []
     for score, m in sorted(cands, reverse=True):
         if 0.05 * page_w < m < 0.95 * page_w and not any(abs(m - r) < 4 * tol for _, r in rules):
             rules.append((score, m))
@@ -95,7 +95,7 @@ def harvest_page(
     gl = [c for c in ink if r2 + 15 < c["cx"] < r2 + 0.4 * g.width]
     # rows from the Roman-word column: merge components whose vertical extents overlap or nearly touch
     lat.sort(key=lambda c: c["cy"])
-    bands = []
+    bands: list = []
     for c in lat:
         if c["area"] < 120:  # stray specks
             continue

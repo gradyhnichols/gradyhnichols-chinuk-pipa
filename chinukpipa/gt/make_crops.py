@@ -46,26 +46,31 @@ def apply_frame(im: Image.Image, frame: dict) -> Image.Image:
     (PIL AFFINE / PERSPECTIVE coefficients mapping output pixels to source pixels, plus output size)."""
     if "affine" in frame:
         return im.transform(
-            tuple(frame["size"]), Image.AFFINE, data=tuple(frame["affine"]), resample=Image.BICUBIC, fillcolor=255
+            tuple(frame["size"]),
+            Image.Transform.AFFINE,
+            data=tuple(frame["affine"]),
+            resample=Image.Resampling.BICUBIC,
+            fillcolor=255,
         )
     if "perspective" in frame:
         return im.transform(
             tuple(frame["size"]),
-            Image.PERSPECTIVE,
+            Image.Transform.PERSPECTIVE,
             data=tuple(frame["perspective"]),
-            resample=Image.BICUBIC,
+            resample=Image.Resampling.BICUBIC,
             fillcolor=255,
         )
     a = frame.get("deskew_deg", 0.0)
     if abs(a) >= 0.05:
-        return im.rotate(a, resample=Image.BICUBIC, fillcolor=255)
+        return im.rotate(a, resample=Image.Resampling.BICUBIC, fillcolor=255)
     return im
 
 
 def make_crops(jsonl: str, corpus_dir: str, out_dir: str, fields=("shorthand", "latin", "gloss"), pad: int = 6):
     os.makedirs(out_dir, exist_ok=True)
     rows = read_jsonl(jsonl)
-    pages, framed = {}, {}
+    pages: dict = {}
+    framed: dict = {}
     n = 0
     for r in rows:
         page = (r["ia_item"], r["page_index"])

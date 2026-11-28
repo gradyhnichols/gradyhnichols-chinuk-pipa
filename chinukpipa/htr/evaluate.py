@@ -32,7 +32,7 @@ from chinukpipa.translit import latin_to_tokens
 
 def candidate_words(lexicon_tsv: str, extra: list[str]) -> dict[str, list[str]]:
     extra = list(extra)
-    cands = {}
+    cands: dict[str, str] = {}
     with open(lexicon_tsv, encoding="utf-8") as f:
         header = f.readline().rstrip("\n").split("\t")
         hi, ci = header.index("headword"), header.index("best_conf")
