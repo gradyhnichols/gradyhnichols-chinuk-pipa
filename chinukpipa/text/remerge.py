@@ -110,17 +110,21 @@ def main():
             sys.exit(f"{rp}: a word has no best_word_score; read stage B again with this version")
         seg = read_json(os.path.join(a.pages, f"{stem}_seg.json"))
         arrs, boxes, line, index = rc.load_npz(os.path.join(a.pages, f"{stem}_words.npz"))
-        crop = {(int(l), int(i)): (list(map(int, b)), p) for p, b, l, i in zip(arrs, boxes, line, index, strict=True)}
+        crop = {
+            (int(line_), int(i)): (list(map(int, b)), p)
+            for p, b, line_, i in zip(arrs, boxes, line, index, strict=True)
+        }
         reading = {(w["line"], w["index"]): w for w in rd["words"]}
         pad = max(4, int(round(0.12 * seg["stats"]["h_med"])))
         gmax = (seg["stats"].get("gap_stats") or {}).get("mode_large_px") or 2.2 * seg["stats"]["word_gap_threshold_px"]
         scale = rd["scale"]
 
+        # best() and read_join() are used only while this page is being merged, so reading its loop variables is intended
         def best(r):
             """The score a join is decided on: the best list word's score (never a two-word reading)."""
             if a.pair_penalty is not None:
                 if "best_word_score" not in r:
-                    sys.exit(f"{rp}: a word has no best_word_score; read stage B again with this version")
+                    sys.exit(f"{rp}: a word has no best_word_score; read stage B again with this version")  # noqa: B023
                 s = r["best_word_score"]
             else:
                 t = r["top5"][0] if r["top5"] else None
@@ -128,7 +132,7 @@ def main():
             return s if s is not None else float("inf")
 
         def read_join(keys):
-            x = rc.prepare_word(compose([crop[k] for k in keys], pad), [scale])[0]
+            x = rc.prepare_word(compose([crop[k] for k in keys], pad), [scale])[0]  # noqa: B023
             return ens.read_batch([x], pair_penalty=a.pair_penalty)[0]
 
         out_words = []

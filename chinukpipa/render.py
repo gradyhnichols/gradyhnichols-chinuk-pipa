@@ -120,10 +120,11 @@ class Renderer:
                 ph1, ph2, fr = rng.uniform(0, 6.3), rng.uniform(0, 6.3), rng.uniform(0.002, 0.006)
                 amp = 18 * jitter
 
+                # tf runs only within this iteration, so reading this glyph's loop variables is intended
                 def tf(px, py):
-                    px, py = px + sh * py, py
-                    qx, qy = ca * px - sa * py, sa * px + ca * py
-                    return (qx + amp * math.sin(fr * (qy + ox) + ph1), qy + amp * math.sin(fr * (qx + oy) + ph2))
+                    px, py = px + sh * py, py  # noqa: B023
+                    qx, qy = ca * px - sa * py, sa * px + ca * py  # noqa: B023
+                    return (qx + amp * math.sin(fr * (qy + ox) + ph1), qy + amp * math.sin(fr * (qx + oy) + ph2))  # noqa: B023
 
                 contours = [[tf(px, py) for px, py in c] for c in contours]
             glyphs.append([[((ox + px) * s, -(oy + py) * s) for px, py in c] for c in contours])

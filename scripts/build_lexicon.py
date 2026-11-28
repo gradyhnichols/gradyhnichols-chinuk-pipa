@@ -579,14 +579,14 @@ def column_word_lines(words, w: int, ncols: int, splits: list[int] | None = None
                 cy = yc
         if cur:
             lines.append(cur)
-        res.append([sorted(l, key=lambda t: t[1]) for l in lines])
+        res.append([sorted(ln, key=lambda t: t[1]) for ln in lines])
     return res, sp
 
 
 def column_lines(words, w: int, ncols: int, splits: list[int] | None = None) -> tuple[list[list[str]], list[int]]:
     """Split a page into columns and return each column as a list of text lines."""
     cols, sp = column_word_lines(words, w, ncols, splits)
-    return [[" ".join(t[0] for t in l) for l in c] for c in cols], sp
+    return [[" ".join(t[0] for t in ln) for ln in c] for c in cols], sp
 
 
 # Language / origin vocabulary used by Gibbs and friends -------------------------------------
@@ -736,7 +736,7 @@ def parse_gibbs_like(
     is_start=None,
     window: bool = False,
 ) -> list[Rec]:
-    s = next(i for i, l in enumerate(lines) if re.search(start_pat, squash(l)))
+    s = next(i for i, ln in enumerate(lines) if re.search(start_pat, squash(ln)))
     e = next(i for i in range(s + 1, len(lines)) if re.search(end_pat, squash(lines[i])))
     is_start = is_start or _gibbs_is_start
     pt = PageTracker(page_pats, lo=1, hi=200, start=first_page)
@@ -746,14 +746,14 @@ def parse_gibbs_like(
     for i in range(s, e):
         if i > s:
             pt.feed(lines[i])
-        l = squash(lines[i])
-        if not l or pt.is_head(l):
+        ln = squash(lines[i])
+        if not ln or pt.is_head(ln):
             continue
-        hm = re.fullmatch(r"([A-Z])[.,]?", l)
+        hm = re.fullmatch(r"([A-Z])[.,]?", ln)
         if hm:
             letter = hm.group(1).lower()
             continue
-        r = is_start(l)
+        r = is_start(ln)
         if not r:
             continue
         m, pos, _rest, loose = r
@@ -928,8 +928,8 @@ def _dehyphenate(text: str) -> str:
 
 def parse_shaw(lines: list[str]) -> list[Rec]:
     key = "shaw1909"
-    s = next(i for i, l in enumerate(lines) if re.fullmatch(r'A"?\s+LEXICON', squash(l)))
-    e = next(i for i, l in enumerate(lines) if squash(l).startswith("SUPPLEMENTAL") and "VOCAB" in squash(l))
+    s = next(i for i, ln in enumerate(lines) if re.fullmatch(r'A"?\s+LEXICON', squash(ln)))
+    e = next(i for i, ln in enumerate(lines) if squash(ln).startswith("SUPPLEMENTAL") and "VOCAB" in squash(ln))
     e2 = next(
         i
         for i in range(e + 1, len(lines))
@@ -942,14 +942,14 @@ def parse_shaw(lines: list[str]) -> list[Rec]:
     starts = []
     for i in range(s, e):
         pt.feed(lines[i])
-        l = squash(lines[i])
-        if not l:
+        ln = squash(lines[i])
+        if not ln:
             continue
-        m = _shaw_start.match(l)
+        m = _shaw_start.match(ln)
         if m:
             starts.append((i, "entry", pt.cur))
             continue
-        m = _shaw_see.match(l)
+        m = _shaw_see.match(ln)
         if m:
             starts.append((i, "see", pt.cur))
     for idx, (i, kind, page) in enumerate(starts):
@@ -1009,17 +1009,17 @@ def parse_shaw(lines: list[str]) -> list[Rec]:
     sup_recs: list[dict] = []
     for i in range(e + 1, e2):
         pt.feed(lines[i])
-        l = squash(lines[i])
-        if not l or re.fullmatch(r"[A-Z]", l) or re.fullmatch(r"\d{1,3}", l) or l.startswith("Less Familiar"):
+        ln = squash(lines[i])
+        if not ln or re.fullmatch(r"[A-Z]", ln) or re.fullmatch(r"\d{1,3}", ln) or ln.startswith("Less Familiar"):
             continue
-        m = sup.match(l)
+        m = sup.match(ln)
         if m:
             cur = dict(
                 head=m.group("head"), alts=m.group("alts"), tag=m.group("tag"), gloss=m.group("rest"), page=pt.cur
             )
             sup_recs.append(cur)
         elif cur is not None:
-            cur["gloss"] += " " + l
+            cur["gloss"] += " " + ln
     for d in sup_recs:
         variants = _split_alts(d["head"], d["alts"])
         tag = d["tag"].strip(" .")
@@ -1085,7 +1085,7 @@ def parse_gill(
     first_page: int | None,
     allow_phrase: bool,
 ) -> list[Rec]:
-    s = next(i for i, l in enumerate(lines) if re.search(start_pat, squash(l)))
+    s = next(i for i, ln in enumerate(lines) if re.search(start_pat, squash(ln)))
     e = next(i for i in range(s + 1, len(lines)) if re.search(end_pat, squash(lines[i])))
     pt = PageTracker(
         [r"^(\d{1,3})\s+CHINOOK\s+DICTIONARY\.?$", r"^CHINOOK\s+DICTIONARY\.?\s+(\d{1,3})$"],
@@ -1099,10 +1099,10 @@ def parse_gill(
     recent: list[str] = []
     for i in range(s + 1, e):
         pt.feed(lines[i])
-        l = squash(fix_quotes(lines[i]))
-        if not l or pt.is_head(l) or re.fullmatch(r"\d{1,3}", l) or re.fullmatch(r"CHINOOK\s+DICTIONARY\.?", l):
+        ln = squash(fix_quotes(lines[i]))
+        if not ln or pt.is_head(ln) or re.fullmatch(r"\d{1,3}", ln) or re.fullmatch(r"CHINOOK\s+DICTIONARY\.?", ln):
             continue
-        m = _gill_start.match(l)
+        m = _gill_start.match(ln)
         if not m:
             continue
         head = m.group("head")
@@ -1114,7 +1114,7 @@ def parse_gill(
         if recent and not (min(recent) <= h[0] <= chr(ord(max(recent)) + 4)):
             continue
         recent = [*recent, h[0]][-5:]
-        starts.append((i, pt.cur, l))
+        starts.append((i, pt.cur, ln))
     out: list[Rec] = []
     for idx, (i, page, _first) in enumerate(starts):
         j = starts[idx + 1][0] if idx + 1 < len(starts) else e
@@ -1551,7 +1551,7 @@ def parse_rudiments1924(lines: list[str]) -> list[Rec]:
     recs: list[Rec] = []
     for sec, sp, ep, strict in _RUD_SECTIONS:
         sre, ere = re.compile(sp), re.compile(ep)
-        i0 = next((i for i, l in enumerate(lines) if sre.search(l)), None)
+        i0 = next((i for i, line_ in enumerate(lines) if sre.search(line_)), None)
         if i0 is None:
             continue
         i1 = next((i for i in range(i0 + 1, len(lines)) if ere.search(lines[i])), len(lines))
@@ -1717,7 +1717,7 @@ def _long_label(t: str) -> str:
 
 def parse_long1909(lines: list[str]) -> list[Rec]:
     key = "long1909"
-    i0 = next(i for i, l in enumerate(lines) if re.fullmatch(r"\s*CHINOOK-ENGLISH\s*", l))
+    i0 = next(i for i, ln in enumerate(lines) if re.fullmatch(r"\s*CHINOOK-ENGLISH\s*", ln))
     i1 = next((i for i in range(i0, len(lines)) if "EXAMPLES IN CONVERSATION" in lines[i]), len(lines))
     seq: list[list] = []  # [label, text]
     for raw in lines[i0:i1]:
@@ -1816,15 +1816,15 @@ def parse_rudiments1898(ctx: Ctx) -> list[Rec]:
             if pi == 9 and ci == 1:  # right column of this page is the English-first word list
                 continue
             # left edge of the headword column = most common x0 of line-initial alphabetic words
-            xs = sorted(l[0][1] for l in c if l and re.fullmatch(r"[A-Za-z][A-Za-z']{2,}.?", l[0][0]))
+            xs = sorted(ln[0][1] for ln in c if ln and re.fullmatch(r"[A-Za-z][A-Za-z']{2,}.?", ln[0][0]))
             if not xs:
                 continue
             bins = Counter(round(x / 40) for x in xs)
             edge = bins.most_common(1)[0][0] * 40
             section = "chinook-vocabulary"
-            for l in c:
-                l = [t for t in l if t[3] >= edge - 30]  # drop margin noise left of the column
-                t = squash(fix_quotes(" ".join(x[0] for x in l)))
+            for ln in c:
+                ln = [t for t in ln if t[3] >= edge - 30]  # drop margin noise left of the column
+                t = squash(fix_quotes(" ".join(x[0] for x in ln)))
                 if re.match(r"(?i)^English words|^The above vocabulary", t):
                     break
                 if re.match(r"(?i)^words from french", t):

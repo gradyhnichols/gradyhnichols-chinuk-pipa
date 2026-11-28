@@ -71,12 +71,10 @@ select = [
     "RUF",      # ruff's own checks
 ]
 ignore = [
+    "E501",  # line length is ruff format's job; the few longer lines left are prose, data strings and regexes
     "RUF001", "RUF002", "RUF003",  # Duployan, accented Chinuk Wawa and typographic quotes are intended text
     "RUF046",  # int(round(x)) stays: x is often a NumPy scalar, and round() of one need not be a Python int
 ]
-
-[tool.ruff.lint.per-file-ignores]
-"tests/*" = ["E501"]
 
 [tool.mypy]
 python_version = "3.10"

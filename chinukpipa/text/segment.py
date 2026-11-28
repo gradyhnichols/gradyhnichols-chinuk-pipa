@@ -785,7 +785,7 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
         ci = next(i for i, (x0, x1) in enumerate(columns) if x0 <= 0.5 * (box[0] + box[2]) < x1)
         lines.append(Line(0, ci, "separator", list(box), [round(0.5 * (box[1] + box[3]), 2), 0.0], []))
     centre_x = {ci: 0.5 * (x0 + x1) for ci, (x0, x1) in enumerate(columns)}
-    lines.sort(key=lambda l: (l.column, l.fit[0] + l.fit[1] * centre_x[l.column]))
+    lines.sort(key=lambda line_: (line_.column, line_.fit[0] + line_.fit[1] * centre_x[line_.column]))
     _classify_lines(lines, columns)
     k = 0
     for ln in lines:
@@ -832,30 +832,30 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
             )
         )
     comp_info = {c.id: {"bbox": c.bbox, "area": c.area, "role": c.role} for c in comps}
-    return {"stats": stats, "lines": [asdict(l) for l in lines], "components": comp_info, "_labels": lab}
+    return {"stats": stats, "lines": [asdict(line_) for line_ in lines], "components": comp_info, "_labels": lab}
 
 
 def _classify_lines(lines: list[Line], columns):
     """Label page-number and heading lines (see module docstring). `lines` is in reading order."""
-    for ci in sorted({l.column for l in lines}):
-        col = [l for l in lines if l.column == ci]
-        texts = [l for l in col if l.kind == "text"]
+    for ci in sorted({ln.column for ln in lines}):
+        col = [ln for ln in lines if ln.column == ci]
+        texts = [ln for ln in col if ln.kind == "text"]
         if texts:
-            tx0 = min(l.bbox[0] for l in texts)
-            tx1 = max(l.bbox[2] for l in texts)
+            tx0 = min(ln.bbox[0] for ln in texts)
+            tx1 = max(ln.bbox[2] for ln in texts)
             tw = max(1.0, tx1 - tx0)
-            for l in {id(texts[0]): texts[0], id(texts[-1]): texts[-1]}.values():
-                x0, _y0, x1, _y1 = l.bbox
+            for ln in {id(texts[0]): texts[0], id(texts[-1]): texts[-1]}.values():
+                x0, _y0, x1, _y1 = ln.bbox
                 centred = abs(0.5 * (x0 + x1) - 0.5 * (tx0 + tx1)) < 0.12 * tw
-                if centred and (x1 - x0) < 0.2 * tw and len(l.words) <= 3:
-                    l.kind = "pagenum"
-        for i, l in enumerate(col):
-            if l.kind != "text":
+                if centred and (x1 - x0) < 0.2 * tw and len(ln.words) <= 3:
+                    ln.kind = "pagenum"
+        for i, ln in enumerate(col):
+            if ln.kind != "text":
                 continue
             nxt = col[i + 1] if i + 1 < len(col) else None
             prv = col[i - 1] if i > 0 else None
             if nxt is not None and nxt.kind == "separator" and (prv is None or prv.kind in ("separator", "pagenum")):
-                l.kind = "heading"
+                ln.kind = "heading"
 
 
 # ------------------------------------------------------------------------------------------------- drawing
@@ -939,15 +939,15 @@ def main():
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
     seg, _ = run(a.item_dir, a.leaf, a.out_dir, a.verbose)
-    text = [l for l in seg["lines"] if l["kind"] == "text"]
+    text = [ln for ln in seg["lines"] if ln["kind"] == "text"]
     kinds: dict[str, int] = {}
-    for l in text:
-        for w in l["words"]:
+    for ln in text:
+        for w in ln["words"]:
             kinds[w["kind"]] = kinds.get(w["kind"], 0) + 1
     other = {}
-    for l in seg["lines"]:
-        if l["kind"] != "text":
-            other[l["kind"]] = other.get(l["kind"], 0) + 1
+    for ln in seg["lines"]:
+        if ln["kind"] != "text":
+            other[ln["kind"]] = other.get(ln["kind"], 0) + 1
     print(
         f"{page_stem(a.item_dir, a.leaf)}: {len(text)} text lines, boxes {kinds}, other lines {other}, "
         f"deskew {seg['stats']['deskew_deg']} deg"
