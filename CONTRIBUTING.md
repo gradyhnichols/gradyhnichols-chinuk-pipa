@@ -11,7 +11,7 @@ Thank you. Every checked reading moves this forward.
 
 ## Code
 - Python ≥ 3.10. Keep functions small and documented; add a usage example in the module docstring.
-- `ruff check .` and `python -m pytest -q` must pass; CI runs both on every pull request. See CLAUDE.md for the
+- `ruff format --check .`, `ruff check .`, `mypy` and `python -m pytest -q` must pass; CI runs them on every pull request. See CLAUDE.md for the
   held-out test rules.
 - Never commit page images from sources that do not allow redistribution; commit coordinates + a regeneration script.
 - Be polite to servers: ≥ 1 s between requests and an honest User-Agent naming the project.

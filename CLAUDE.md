@@ -3,7 +3,11 @@
 Rules for any session (human or AI) changing code or data here. The README says what the project is.
 
 ## Before you push
-- `ruff check .` and `python -m pytest -q` pass (CI runs both on every pull request, with CPU PyTorch).
+- `ruff format --check .`, `ruff check .`, `mypy` and `python -m pytest -q` pass (CI runs all four on every pull
+  request, the tests with CPU PyTorch). `pre-commit install` runs the format and lint checks before each commit.
+- New code is typed. `split`, `provenance`, `jsonio` and `htr/paired` are checked strictly; keep them that way.
+- Read and write files through `chinukpipa.jsonio` or `with open(...)`, never a bare `open()`.
+- Add a line under "unreleased" in CHANGELOG.md for anything a user of the results would notice.
 - Work on a branch and open a pull request; `main` changes only by merge.
 - Never commit page images, model weights or run folders (`runs/`, `synth/`); commit coordinates and the script
   that regenerates them.
