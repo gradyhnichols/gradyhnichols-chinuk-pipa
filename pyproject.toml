@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,8 +7,25 @@ name = "chinukpipa"
 version = "0.4.1"
 description = "Open tools toward reading Chinuk Pipa, the Duployan shorthand of Chinuk Wawa (Chinook Jargon)"
 readme = "README.md"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
+license-files = ["LICENSE", "DATA_LICENSE.md"]
+authors = [{ name = "Grady Nichols" }]
 requires-python = ">=3.10"
+keywords = ["ocr", "htr", "handwriting-recognition", "duployan", "shorthand", "chinook-jargon", "chinuk-wawa", "digital-humanities"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+    "Topic :: Text Processing :: Linguistic",
+    "Typing :: Typed",
+]
 dependencies = ["pyyaml", "pillow", "numpy", "scipy", "scikit-image"]
 
 [project.optional-dependencies]
@@ -17,18 +34,66 @@ net = ["requests"]
 htr = ["torch", "uharfbuzz", "fonttools"]
 copies = ["opencv-python-headless"]
 text = ["opencv-python-headless", "torch"]
+# kept for `pip install -e ".[test]"`; the dev group below is the fuller set
 test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/gradyhnichols/gradyhnichols-chinuk-pipa"
+Source = "https://github.com/gradyhnichols/gradyhnichols-chinuk-pipa"
+Issues = "https://github.com/gradyhnichols/gradyhnichols-chinuk-pipa/issues"
+Changelog = "https://github.com/gradyhnichols/gradyhnichols-chinuk-pipa/blob/main/CHANGELOG.md"
+
+# PEP 735 dependency groups: `pip install --group dev` (pip >= 25.1) or `uv sync --group dev`
+[dependency-groups]
+dev = ["pytest>=8", "pytest-cov", "ruff>=0.15", "mypy>=1.15", "pre-commit"]
 
 [tool.setuptools.packages.find]
 include = ["chinukpipa*"]
+
+[tool.setuptools.package-data]
+chinukpipa = ["py.typed"]
 
 [tool.ruff]
 line-length = 120
 target-version = "py310"
 
+[tool.ruff.format]
+docstring-code-format = true
+
 [tool.ruff.lint]
-# errors only for now: syntax errors and pyflakes (unused names, undefined names). Widen one family at a time.
-select = ["E9", "F"]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes: unused and undefined names
+    "I",        # import order
+    "UP",       # pyupgrade: modern syntax for the oldest supported Python
+    "B",        # bugbear: likely bugs (loop closures, mutable defaults)
+    "SIM",      # simplifications, including files opened without `with`
+    "RUF",      # ruff's own checks
+]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # Duployan, accented Chinuk Wawa and typographic quotes are intended text
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["chinukpipa"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+# Strict typing on the modules that decide what counts as held out and what a result means
+[[tool.mypy.overrides]]
+module = ["chinukpipa.split", "chinukpipa.provenance", "chinukpipa.htr.paired", "chinukpipa.jsonio"]
+disallow_untyped_defs = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+
+[tool.coverage.run]
+source = ["chinukpipa"]
+branch = true
