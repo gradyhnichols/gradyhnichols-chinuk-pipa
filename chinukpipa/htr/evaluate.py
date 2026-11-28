@@ -12,6 +12,7 @@ Reports:
 Several models can be given: their CTC losses are averaged for the closed-vocabulary reading (an ensemble), and
 --tta adds rescaled copies of each word image (test-time augmentation). Free decoding uses the first model only.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -83,11 +84,17 @@ def main():
         T = logp.shape[0]
         out = []
         for s in range(0, len(keys), 512):
-            tg = cand_targets[s:s + 512]
+            tg = cand_targets[s : s + 512]
             n = len(tg)
             lp = logp.expand(T, n, logp.shape[-1])
-            out.append(ctc(lp, torch.cat(tg).to(device), torch.full((n,), T, dtype=torch.long),
-                           torch.tensor([len(t) for t in tg])).cpu())
+            out.append(
+                ctc(
+                    lp,
+                    torch.cat(tg).to(device),
+                    torch.full((n,), T, dtype=torch.long),
+                    torch.tensor([len(t) for t in tg]),
+                ).cpu()
+            )
         out = torch.cat(out)
         return torch.where(torch.isfinite(out), out, torch.full_like(out, float("inf")))
 
@@ -95,7 +102,7 @@ def main():
     rows = []
     for i in range(len(ds)):
         x, y, ref = ds[i]
-        logp = models[0](x[None].to(device))              # T,1,C
+        logp = models[0](x[None].to(device))  # T,1,C
         hyp = [v[k - 1] for k in greedy_decode(logp)[0]]
         r = ref.split()
         e = edit_distance(hyp, r)
@@ -107,16 +114,38 @@ def main():
         best = [keys[k] for k in order]
         top1 += best[0] == ref
         top5 += ref in best
-        rows.append({"id": ds.items[i][2], "source": ds.items[i][4], "latin": ds.items[i][3], "ref": ref,
-                     "greedy": " ".join(hyp), "top5": best, "edits": e, "len": len(r)})
-    res = {"n": len(ds), "models": len(models), "tta": tta, "candidates": len(keys), "ter": errs / max(1, refs), "exact": exact / max(1, len(ds)),
-           "lexicon_top1": top1 / max(1, len(ds)), "lexicon_top5": top5 / max(1, len(ds)), "by_source": {}}
+        rows.append(
+            {
+                "id": ds.items[i][2],
+                "source": ds.items[i][4],
+                "latin": ds.items[i][3],
+                "ref": ref,
+                "greedy": " ".join(hyp),
+                "top5": best,
+                "edits": e,
+                "len": len(r),
+            }
+        )
+    res = {
+        "n": len(ds),
+        "models": len(models),
+        "tta": tta,
+        "candidates": len(keys),
+        "ter": errs / max(1, refs),
+        "exact": exact / max(1, len(ds)),
+        "lexicon_top1": top1 / max(1, len(ds)),
+        "lexicon_top5": top5 / max(1, len(ds)),
+        "by_source": {},
+    }
     for src in sorted({r["source"] for r in rows}):
         rs = [r for r in rows if r["source"] == src]
-        res["by_source"][src] = {"n": len(rs), "ter": sum(r["edits"] for r in rs) / max(1, sum(r["len"] for r in rs)),
-                                 "exact": sum(r["greedy"] == r["ref"] for r in rs) / len(rs),
-                                 "lexicon_top1": sum(r["top5"][0] == r["ref"] for r in rs) / len(rs),
-                                 "lexicon_top5": sum(r["ref"] in r["top5"] for r in rs) / len(rs)}
+        res["by_source"][src] = {
+            "n": len(rs),
+            "ter": sum(r["edits"] for r in rs) / max(1, sum(r["len"] for r in rs)),
+            "exact": sum(r["greedy"] == r["ref"] for r in rs) / len(rs),
+            "lexicon_top1": sum(r["top5"][0] == r["ref"] for r in rs) / len(rs),
+            "lexicon_top5": sum(r["ref"] in r["top5"] for r in rs) / len(rs),
+        }
     print(json.dumps(res))
     if a.out:
         prov = run_provenance([*a.real, *a.model, a.lexicon])

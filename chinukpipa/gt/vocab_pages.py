@@ -4,6 +4,7 @@ Works on pages like Chinook and Shorthand Rudiments (1898) pp. 7-10: one or two 
 vertical (double) rule, left-aligned Roman words, a shorthand outline, then a left-aligned English gloss.
 All boxes are returned in the page's full-resolution pixel coordinates as [x0, y0, x1, y1].
 """
+
 from __future__ import annotations
 
 import io
@@ -65,7 +66,7 @@ def text_rows(sub: np.ndarray, *, min_row_h: int = 25, smooth: int = 15, min_pit
         peak = np.percentile(seg, 90)
         i = min_pitch // 2
         while i < len(seg) - min_pitch // 2:
-            win = seg[i - min_pitch // 2: i + min_pitch // 2]
+            win = seg[i - min_pitch // 2 : i + min_pitch // 2]
             if seg[i] == win.min() and seg[i] < 0.35 * peak and i + y0 - cuts[-1] >= min_pitch * 0.7:
                 cuts.append(y0 + i)
                 i += min_pitch // 2
@@ -182,13 +183,20 @@ def _assign_fields(rows: list[Row], tol: int = 18):
         for r in col_rows:
             rh = r.bbox[3] - r.bbox[1]
             # drop rule/gutter fragments (very thin, tall) and anything touching the column edges
-            blobs = [bb for bb in r.blobs
-                     if not ((bb[2] - bb[0]) < 10 and (bb[3] - bb[1]) > 0.5 * rh)
-                     and bb[0] > cx0 + 3 and bb[2] < cx1 - 3]
+            blobs = [
+                bb
+                for bb in r.blobs
+                if not ((bb[2] - bb[0]) < 10 and (bb[3] - bb[1]) > 0.5 * rh) and bb[0] > cx0 + 3 and bb[2] < cx1 - 3
+            ]
             # punctuation (commas, apostrophes, stray dots) is kept out of the gap analysis
-            body = sorted([bb for bb in blobs
-                           if not ((bb[2] - bb[0]) * (bb[3] - bb[1]) < 0.12 * med_area
-                                   and (bb[3] - bb[1]) < 0.45 * rh)], key=lambda b: b[0])
+            body = sorted(
+                [
+                    bb
+                    for bb in blobs
+                    if not ((bb[2] - bb[0]) * (bb[3] - bb[1]) < 0.12 * med_area and (bb[3] - bb[1]) < 0.45 * rh)
+                ],
+                key=lambda b: b[0],
+            )
             if len(body) < 3:
                 continue
             right, gaps = body[0][2], [0]
@@ -196,10 +204,10 @@ def _assign_fields(rows: list[Row], tol: int = 18):
                 gaps.append(body[i][0] - right)
                 right = max(right, body[i][2])
             best = None
-            for j in range(2, len(body)):               # j = first gloss blob
+            for j in range(2, len(body)):  # j = first gloss blob
                 if body[j][0] < gloss_x - 160:
                     continue
-                for i in range(1, j):                   # i = first shorthand blob
+                for i in range(1, j):  # i = first shorthand blob
                     score = gaps[i] + gaps[j] - 0.15 * abs(body[j][0] - gloss_x)
                     if gaps[i] <= 2 or gaps[j] <= 2:
                         continue

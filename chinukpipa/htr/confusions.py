@@ -8,6 +8,7 @@ recur. A pattern that recurs across many different words and across models train
 lead worth checking by eye: either the recognizer has a systematic weakness, or the spelling-to-sign rule in
 chinukpipa/translit.py is wrong for that case. It is not evidence by itself.
 """
+
 from __future__ import annotations
 
 import argparse

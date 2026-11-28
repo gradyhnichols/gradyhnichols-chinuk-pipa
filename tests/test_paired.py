@@ -1,4 +1,5 @@
 """The paired comparison of evaluation files (no PyTorch needed)."""
+
 import json
 import os
 
@@ -17,8 +18,10 @@ def test_a_file_against_itself_has_no_discordant_items():
     rows = json.load(open(os.path.join(ROOT, "results/cv_rules_v2/base_v0.json"), encoding="utf-8"))["rows"]
     res = compare(rows, rows)
     assert res["n"] == len(rows) == 85
-    assert all(res[m]["only_a"] == res[m]["only_b"] == 0 and res[m]["p"] == 1.0
-               for m in ("lexicon_top1", "lexicon_top5", "exact"))
+    assert all(
+        res[m]["only_a"] == res[m]["only_b"] == 0 and res[m]["p"] == 1.0
+        for m in ("lexicon_top1", "lexicon_top5", "exact")
+    )
 
 
 def test_two_published_configurations():

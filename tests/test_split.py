@@ -3,6 +3,7 @@
 These pin the test sets: if a change to the split or the data moves a word between sides, the frozen counts
 below fail, and every published score made on the old sets stops being comparable. Change them only on purpose,
 together with a note in the recognizer's README."""
+
 import json
 import os
 
@@ -48,12 +49,14 @@ def test_no_test_label_left_in_training(files, seed):
 
 def test_lookalikes_exist_and_are_counted():
     """The leak the filter closes is real: the counts quoted in RealDataset's docstring."""
+
     def leaked(files):
         rows, n = load(files), 0
         for s in SEEDS:
             train = {row_tokens(r) for r in rows if split_of(r["latin"], seed=s) == "train"}
             n += sum(row_tokens(r) in train for r in _test_rows(rows, s) if r["source"] != "LJ1924")
         return n
+
     assert leaked(OLD) == 23
     assert leaked(ALL) == 40
 

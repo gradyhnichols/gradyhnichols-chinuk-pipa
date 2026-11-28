@@ -23,6 +23,7 @@ probability averaged over frames, words and models) is kept.
 Outputs in --out-dir: <id>_<leaf>_read.json, <id>_<leaf>_crops/*.png, <id>_<leaf>_review_NN.png (crop | free
 reading | top-3 candidates), plus the segmentation files of segment.py and <id>_calibration.json.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -70,8 +71,14 @@ def word_crops(seg: dict, norm: np.ndarray, labels: np.ndarray, pad_rel: float =
             keep = ndi.binary_dilation(np.isin(lab, ids), iterations=grow)
             g = (norm[Y0:Y1, X0:X1] * 255).astype(np.uint8)
             g = np.where(keep, g, 255).astype(np.uint8)
-            out.append({"line": ln["number"], "index": wi + 1, "bbox": [int(v) for v in wd["bbox"]],
-                        "image": Image.fromarray(g)})
+            out.append(
+                {
+                    "line": ln["number"],
+                    "index": wi + 1,
+                    "bbox": [int(v) for v in wd["bbox"]],
+                    "image": Image.fromarray(g),
+                }
+            )
     return out
 
 
@@ -117,7 +124,7 @@ class Reader:
     @torch.no_grad()
     def logps(self, im: Image.Image, scale: float):
         x = to_tensor(normalize(stretch_contrast(im), height=64, scale=scale))
-        return [m(x[None]) for m in self.models]          # each (T, 1, C)
+        return [m(x[None]) for m in self.models]  # each (T, 1, C)
 
     @staticmethod
     def confidence(lps) -> tuple[float, float]:
@@ -137,10 +144,16 @@ class Reader:
         T = lp.shape[0]
         out = []
         for s in range(0, len(self.keys), 512):
-            tg = self.targets[s:s + 512]
+            tg = self.targets[s : s + 512]
             n = len(tg)
-            out.append(self.ctc(lp.expand(T, n, lp.shape[-1]), torch.cat(tg), torch.full((n,), T, dtype=torch.long),
-                                torch.tensor([len(t) for t in tg])))
+            out.append(
+                self.ctc(
+                    lp.expand(T, n, lp.shape[-1]),
+                    torch.cat(tg),
+                    torch.full((n,), T, dtype=torch.long),
+                    torch.tensor([len(t) for t in tg]),
+                )
+            )
         out = torch.cat(out)
         return torch.where(torch.isfinite(out), out, torch.full_like(out, float("inf")))
 
@@ -157,23 +170,40 @@ class Reader:
         for j in order:
             sc = float(scores[j])
             key = self.keys[j]
-            top.append({"headword": self.headwords[key][0], "also": self.headwords[key][1:4], "tokens": key,
-                        "score": round(sc, 3) if math.isfinite(sc) else None,
-                        "p_rel": round(float(torch.exp(-scores[j] - logz)), 4) if math.isfinite(sc) else 0.0})
+            top.append(
+                {
+                    "headword": self.headwords[key][0],
+                    "also": self.headwords[key][1:4],
+                    "tokens": key,
+                    "score": round(sc, 3) if math.isfinite(sc) else None,
+                    "p_rel": round(float(torch.exp(-scores[j] - logz)), 4) if math.isfinite(sc) else 0.0,
+                }
+            )
         conf, conf_nb = self.confidence(lps)
-        return {"free_tokens": " ".join(frees[0]), "free_roman": self.to_roman(frees[0]),
-                "free_all_models": [" ".join(f) for f in frees],
-                "free_models_agree": all(f == frees[0] for f in frees),
-                "confidence": round(conf, 4), "confidence_nonblank": round(conf_nb, 4), "top5": top,
-                "frames": int(lps[0].shape[0])}
+        return {
+            "free_tokens": " ".join(frees[0]),
+            "free_roman": self.to_roman(frees[0]),
+            "free_all_models": [" ".join(f) for f in frees],
+            "free_models_agree": all(f == frees[0] for f in frees),
+            "confidence": round(conf, 4),
+            "confidence_nonblank": round(conf_nb, 4),
+            "top5": top,
+            "frames": int(lps[0].shape[0]),
+        }
 
 
 def calibrate(reader: Reader, images: list[Image.Image], grid=SCALE_GRID) -> tuple[float, list]:
     table = []
     for s in grid:
         cs = [reader.confidence(reader.logps(im, s)) for im in images]
-        table.append({"scale": s, "mean_max_prob": round(float(np.mean([c[0] for c in cs])), 4),
-                      "mean_max_prob_nonblank": round(float(np.mean([c[1] for c in cs])), 4), "n_words": len(cs)})
+        table.append(
+            {
+                "scale": s,
+                "mean_max_prob": round(float(np.mean([c[0] for c in cs])), 4),
+                "mean_max_prob_nonblank": round(float(np.mean([c[1] for c in cs])), 4),
+                "n_words": len(cs),
+            }
+        )
     best = max(table, key=lambda r: r["mean_max_prob"])["scale"]
     return best, table
 
@@ -181,8 +211,14 @@ def calibrate(reader: Reader, images: list[Image.Image], grid=SCALE_GRID) -> tup
 # ------------------------------------------------------------------------------------------------ review sheet
 
 
-def review_sheets(rows: list[dict], crops: list[Image.Image], out_prefix: str, per_sheet: int = 30,
-                  crop_h: int = 72, crop_w: int = 260) -> list[str]:
+def review_sheets(
+    rows: list[dict],
+    crops: list[Image.Image],
+    out_prefix: str,
+    per_sheet: int = 30,
+    crop_h: int = 72,
+    crop_w: int = 260,
+) -> list[str]:
     """Sheets of rows: word id | crop | free reading (tokens + Roman) | top-3 candidates with scores."""
     font = seglib._font(18)
     small = seglib._font(15)
@@ -190,7 +226,7 @@ def review_sheets(rows: list[dict], crops: list[Image.Image], out_prefix: str, p
     col_x = [0, 90, 90 + crop_w + 10, 90 + crop_w + 330]
     width = col_x[3] + 520
     for s in range(0, len(rows), per_sheet):
-        chunk = list(zip(rows, crops))[s:s + per_sheet]
+        chunk = list(zip(rows, crops))[s : s + per_sheet]
         H = 34 + len(chunk) * (crop_h + 8)
         sheet = Image.new("RGB", (width, H), "white")
         d = ImageDraw.Draw(sheet)
@@ -208,13 +244,20 @@ def review_sheets(rows: list[dict], crops: list[Image.Image], out_prefix: str, p
             ft = r["free_tokens"] or "(nothing)"
             d.text((col_x[2] + 4, y + 2), ft[:34], fill=(0, 0, 160), font=small)
             d.text((col_x[2] + 4, y + 24), r["free_roman"][:30], fill=(0, 0, 160), font=font)
-            d.text((col_x[2] + 4, y + 48), f"conf {r['confidence']:.2f}" + ("" if r["free_models_agree"] else
-                                                                            "  (models differ)"),
-                   fill=(110, 110, 110), font=small)
+            d.text(
+                (col_x[2] + 4, y + 48),
+                f"conf {r['confidence']:.2f}" + ("" if r["free_models_agree"] else "  (models differ)"),
+                fill=(110, 110, 110),
+                font=small,
+            )
             for j, t in enumerate(r["top5"][:3]):
                 sc = "inf" if t["score"] is None else f"{t['score']:.1f}"
-                d.text((col_x[3] + 4, y + 2 + 22 * j), f"{j + 1}. {t['headword']}  ({sc})   {t['tokens']}"[:60],
-                       fill=(140, 0, 0) if j == 0 else (60, 60, 60), font=font if j == 0 else small)
+                d.text(
+                    (col_x[3] + 4, y + 2 + 22 * j),
+                    f"{j + 1}. {t['headword']}  ({sc})   {t['tokens']}"[:60],
+                    fill=(140, 0, 0) if j == 0 else (60, 60, 60),
+                    font=font if j == 0 else small,
+                )
         p = f"{out_prefix}_{s // per_sheet + 1:02d}.png"
         sheet.save(p)
         paths.append(p)
@@ -232,8 +275,13 @@ def main():
     ap.add_argument("--lexicon", default=DEFAULT_LEXICON, help="word list TSV (default: %(default)s)")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--scale", default="auto", help="'auto' (calibrate on this book's words) or a number")
-    ap.add_argument("--calib-leaves", nargs="*", type=int, default=[],
-                    help="extra leaves of the same book used only for scale calibration")
+    ap.add_argument(
+        "--calib-leaves",
+        nargs="*",
+        type=int,
+        default=[],
+        help="extra leaves of the same book used only for scale calibration",
+    )
     a = ap.parse_args()
     reader = Reader(a.models, a.lexicon)
     item = os.path.basename(os.path.normpath(a.item_dir))
@@ -247,8 +295,12 @@ def main():
         scale, table = calibrate(reader, imgs)
         with open(os.path.join(a.out_dir, f"{item}_calibration.json"), "w") as fh:
             json.dump({"item": item, "leaves": list(pages), "chosen_scale": scale, "table": table}, fh, indent=1)
-        print("scale table:", " ".join(f"{r['scale']}:{r['mean_max_prob']:.4f}/{r['mean_max_prob_nonblank']:.4f}"
-                                       for r in table), "->", scale)
+        print(
+            "scale table:",
+            " ".join(f"{r['scale']}:{r['mean_max_prob']:.4f}/{r['mean_max_prob_nonblank']:.4f}" for r in table),
+            "->",
+            scale,
+        )
     else:
         scale = float(a.scale)
     for leaf in a.leaves:
@@ -263,8 +315,15 @@ def main():
             r = {"line": c["line"], "index": c["index"], "bbox": c["bbox"], "crop": f"{stem}_crops/{name}"}
             r.update(reader.read(c["image"], scale))
             rows.append(r)
-        out = {"item": item, "leaf": leaf, "scale": scale, "models": [os.path.basename(m) for m in a.models],
-               "n_candidates": len(reader.keys), "segmentation": f"{stem}_seg.json", "words": rows}
+        out = {
+            "item": item,
+            "leaf": leaf,
+            "scale": scale,
+            "models": [os.path.basename(m) for m in a.models],
+            "n_candidates": len(reader.keys),
+            "segmentation": f"{stem}_seg.json",
+            "words": rows,
+        }
         with open(os.path.join(a.out_dir, f"{stem}_read.json"), "w", encoding="utf-8") as fh:
             json.dump(out, fh, indent=1, ensure_ascii=False)
         sheets = review_sheets(rows, [c["image"] for c in crops], os.path.join(a.out_dir, f"{stem}_review"))

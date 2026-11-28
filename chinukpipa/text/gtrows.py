@@ -28,6 +28,7 @@ person. The totals then include these rows, and the result has a `st_labels` ent
 for the rows that had label tokens, and for the rows labelled this way, with the number still unscored. Without the
 option the result is what it always was.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -57,16 +58,19 @@ def pack(rows_path: str, crops: str, out: str, book: str) -> None:
         items.sort(key=lambda kr: (kr[1].get("seq", kr[0]), kr[0]))
         arrs, boxes = [], []
         for n, (_, r) in enumerate(items, 1):
-            arrs.append(np.asarray(Image.open(os.path.join(crops, f"{r['id']}_shorthand.png")).convert("L"),
-                                   dtype=np.uint8))
+            arrs.append(
+                np.asarray(Image.open(os.path.join(crops, f"{r['id']}_shorthand.png")).convert("L"), dtype=np.uint8)
+            )
             boxes.append(r["bbox_shorthand"])
             keys[r["id"]] = [page, n]
-        np.savez_compressed(os.path.join(out, f"{book}_{page}_words.npz"),
-                            flat=np.concatenate([a.ravel() for a in arrs]),
-                            shapes=np.array([a.shape for a in arrs], dtype=np.int32).reshape(-1, 2),
-                            boxes=np.array(boxes, dtype=np.int32).reshape(-1, 4),
-                            line=np.arange(1, len(arrs) + 1, dtype=np.int32),
-                            index=np.ones(len(arrs), dtype=np.int32))
+        np.savez_compressed(
+            os.path.join(out, f"{book}_{page}_words.npz"),
+            flat=np.concatenate([a.ravel() for a in arrs]),
+            shapes=np.array([a.shape for a in arrs], dtype=np.int32).reshape(-1, 2),
+            boxes=np.array(boxes, dtype=np.int32).reshape(-1, 4),
+            line=np.arange(1, len(arrs) + 1, dtype=np.int32),
+            index=np.ones(len(arrs), dtype=np.int32),
+        )
     with open(os.path.join(out, f"{book}_rows.json"), "w", encoding="utf-8") as fh:
         json.dump(keys, fh)
     print(f"packed {len(keys)} words on {len(by)} pages")
@@ -78,6 +82,7 @@ def lexicon_keys(path: str, extra=()) -> set[str]:
     --extra-lexicon."""
     from chinukpipa.htr.data import vocab
     from chinukpipa.translit import latin_to_tokens
+
     alphabet = set(vocab())
     keys = set()
     for one in [path, *extra]:
@@ -90,8 +95,7 @@ def lexicon_keys(path: str, extra=()) -> set[str]:
                 if c[ci] not in ("A", "B"):
                     continue
                 try:
-                    toks = c[ti].split() if ti is not None and ti < len(c) and c[ti].strip() \
-                        else latin_to_tokens(c[hi])
+                    toks = c[ti].split() if ti is not None and ti < len(c) and c[ti].strip() else latin_to_tokens(c[hi])
                 except ValueError:
                     continue
                 if toks and all(t in alphabet for t in toks):
@@ -99,7 +103,7 @@ def lexicon_keys(path: str, extra=()) -> set[str]:
     return keys
 
 
-ST_FORMS = ("S.T.", "S.T")        # the abbreviation of Sahale Taye (God) as Le Jeune prints it
+ST_FORMS = ("S.T.", "S.T")  # the abbreviation of Sahale Taye (God) as Le Jeune prints it
 
 
 def st_label(latin: str | None) -> str | None:
@@ -110,6 +114,7 @@ def st_label(latin: str | None) -> str | None:
     `S T _ P A P A` for "S.T. Papa". A spelling with a raised dot ("·"), or with a word the rules cannot spell, gives
     None, and so does an empty one."""
     from chinukpipa.translit import latin_to_tokens
+
     if not latin or "·" in latin:
         return None
     words = latin.split()
@@ -128,31 +133,55 @@ def st_label(latin: str | None) -> str | None:
     return " _ ".join(parts) if parts else None
 
 
-def score(rows_path: str, pages: str, read_dir: str, book: str, lexicon: str, st_labels: bool = False,
-          extra_lexicons=()) -> dict:
+def score(
+    rows_path: str, pages: str, read_dir: str, book: str, lexicon: str, st_labels: bool = False, extra_lexicons=()
+) -> dict:
     keys = json.load(open(os.path.join(pages, f"{book}_rows.json"), encoding="utf-8"))
     readings = {}
-    penalties = set()           # the --pair-penalty of the readings (None: not used; no key in the file)
+    penalties = set()  # the --pair-penalty of the readings (None: not used; no key in the file)
     for p in glob.glob(os.path.join(read_dir, f"{book}_*_read.json")):
         d = json.load(open(p, encoding="utf-8"))
         penalties.add(d.get("pair_penalty"))
         for w in d["words"]:
             readings[(d["leaf"], w["line"])] = w
     if len(penalties) > 1:
-        raise SystemExit(f"the readings were made with different pair penalties ({sorted(penalties, key=str)}): "
-                         "pages already read are skipped by readcrops, so use a new --out-dir or --force when "
-                         "an option changes")
+        raise SystemExit(
+            f"the readings were made with different pair penalties ({sorted(penalties, key=str)}): "
+            "pages already read are skipped by readcrops, so use a new --out-dir or --force when "
+            "an option changes"
+        )
     cand = lexicon_keys(lexicon, extra_lexicons)
-    n_read = {json.load(open(p, encoding="utf-8")).get("n_candidates")
-              for p in glob.glob(os.path.join(read_dir, f"{book}_*_read.json"))} - {None}
+    n_read = {
+        json.load(open(p, encoding="utf-8")).get("n_candidates")
+        for p in glob.glob(os.path.join(read_dir, f"{book}_*_read.json"))
+    } - {None}
     if n_read and n_read != {len(cand)}:
-        raise SystemExit(f"the readings used {sorted(n_read)} candidates, the lexicon given has {len(cand)}: "
-                         "pass the lexicon used for reading")
-    c = dict.fromkeys(["words", "top1", "top5", "free", "free_best", "edits", "ref_tokens", "in_list",
-                       "top1_in_list", "top5_in_list", "chn_without_tokens", "no_reading"], 0)
+        raise SystemExit(
+            f"the readings used {sorted(n_read)} candidates, the lexicon given has {len(cand)}: "
+            "pass the lexicon used for reading"
+        )
+    c = dict.fromkeys(
+        [
+            "words",
+            "top1",
+            "top5",
+            "free",
+            "free_best",
+            "edits",
+            "ref_tokens",
+            "in_list",
+            "top1_in_list",
+            "top5_in_list",
+            "chn_without_tokens",
+            "no_reading",
+        ],
+        0,
+    )
     # with st_labels: the same counts once for the rows that had label tokens and once for the rows labelled by st_label
-    ways = {name: dict.fromkeys(["words", "top1", "top5", "free", "free_best"], 0)
-            for name in ("with_label_tokens", "with_st_label")}
+    ways = {
+        name: dict.fromkeys(["words", "top1", "top5", "free", "free_best"], 0)
+        for name in ("with_label_tokens", "with_st_label")
+    }
     for r in load_rows(rows_path):
         if r.get("language") != "chn":
             continue
@@ -190,16 +219,25 @@ def score(rows_path: str, pages: str, read_dir: str, book: str, lexicon: str, st
     if c["no_reading"]:
         raise SystemExit(f"{c['no_reading']} labelled rows have no reading: read every page packed for them")
     n, m = max(1, c["words"]), max(1, c["in_list"])
-    out = {"words": c["words"], "list_first_choice": round(c["top1"] / n, 4), "list_top5": round(c["top5"] / n, 4),
-           "free_exact": round(c["free"] / n, 4), "free_best_exact": round(c["free_best"] / n, 4),
-           "free_token_error_rate": round(c["edits"] / max(1, c["ref_tokens"]), 4),
-           "in_list": c["in_list"], "in_list_first_choice": round(c["top1_in_list"] / m, 4),
-           "in_list_top5": round(c["top5_in_list"] / m, 4), "counts": c}
+    out = {
+        "words": c["words"],
+        "list_first_choice": round(c["top1"] / n, 4),
+        "list_top5": round(c["top5"] / n, 4),
+        "free_exact": round(c["free"] / n, 4),
+        "free_best_exact": round(c["free_best"] / n, 4),
+        "free_token_error_rate": round(c["edits"] / max(1, c["ref_tokens"]), 4),
+        "in_list": c["in_list"],
+        "in_list_first_choice": round(c["top1_in_list"] / m, 4),
+        "in_list_top5": round(c["top5_in_list"] / m, 4),
+        "counts": c,
+    }
     if penalties and penalties != {None}:
-        out["pair_penalty"] = next(iter(penalties))     # the readings' two-word option, as readcrops recorded it
+        out["pair_penalty"] = next(iter(penalties))  # the readings' two-word option, as readcrops recorded it
     if st_labels:
-        out["st_labels"] = {**{name: {k: int(v) for k, v in n.items()} for name, n in ways.items()},
-                            "unscored": c["chn_without_tokens"]}
+        out["st_labels"] = {
+            **{name: {k: int(v) for k, v in n.items()} for name, n in ways.items()},
+            "unscored": c["chn_without_tokens"],
+        }
     print(json.dumps(out))
     return out
 
@@ -218,11 +256,18 @@ def main():
     s.add_argument("read")
     s.add_argument("--book", required=True)
     s.add_argument("--lexicon", default=DEFAULT_LEXICON)
-    s.add_argument("--extra-lexicon", action="append", metavar="TSV",
-                   help="the --extra-lexicon files readcrops was given (repeatable)")
-    s.add_argument("--st-labels", action="store_true",
-                   help="also score the rows without label tokens whose Roman spelling is S.T. and/or words the "
-                        "spelling rules can read (experimental, v0.4)")
+    s.add_argument(
+        "--extra-lexicon",
+        action="append",
+        metavar="TSV",
+        help="the --extra-lexicon files readcrops was given (repeatable)",
+    )
+    s.add_argument(
+        "--st-labels",
+        action="store_true",
+        help="also score the rows without label tokens whose Roman spelling is S.T. and/or words the "
+        "spelling rules can read (experimental, v0.4)",
+    )
     s.add_argument("--out")
     a = ap.parse_args()
     if a.cmd == "pack":

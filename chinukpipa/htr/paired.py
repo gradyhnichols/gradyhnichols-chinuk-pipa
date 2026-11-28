@@ -12,6 +12,7 @@ e.g. the look-alike test words, and also reports the rest.
     >>> round(mcnemar_exact(1, 9), 4)
     0.0215
 """
+
 from __future__ import annotations
 
 import argparse
@@ -31,7 +32,7 @@ def mcnemar_exact(b: int, c: int) -> float:
     if n == 0:
         return 1.0
     k = min(b, c)
-    return min(1.0, 2 * sum(comb(n, i) for i in range(k + 1)) / 2 ** n)
+    return min(1.0, 2 * sum(comb(n, i) for i in range(k + 1)) / 2**n)
 
 
 def compare(rows_a: list[dict], rows_b: list[dict], ids: set[str] | None = None) -> dict:

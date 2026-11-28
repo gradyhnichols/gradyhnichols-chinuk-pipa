@@ -14,6 +14,7 @@ runs; only the training side loses its look-alikes. Synthetic renderings of test
     >>> sorted(held_out_tokens(rows, seed="v0"))
     ['A E A S']
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -41,8 +42,11 @@ def row_tokens(row: dict) -> str | None:
 
 def held_out_tokens(rows: Iterable[dict], seed: str = "v0", test_frac: float = 0.2) -> set[str]:
     """Token strings of every Chinook row on the test side of split `seed`."""
-    return {t for r in rows if r.get("language") == "chn" and (t := row_tokens(r))
-            and split_of(r["latin"], test_frac, seed) == "test"}
+    return {
+        t
+        for r in rows
+        if r.get("language") == "chn" and (t := row_tokens(r)) and split_of(r["latin"], test_frac, seed) == "test"
+    }
 
 
 def is_lookalike(row: dict, test_tokens: set[str], seed: str = "v0", test_frac: float = 0.2) -> bool:

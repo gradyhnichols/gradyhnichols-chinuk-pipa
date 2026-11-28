@@ -12,6 +12,7 @@ keep the readings, point to the target item, and record the transform as a `pers
 `--offset` maps a source page index to the target page index (`--page-map` lists exceptions). Rows whose
 refined match is weak are dropped.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -65,7 +66,7 @@ def refine_box(src_f: np.ndarray, dst_f: np.ndarray, bb, search: int = 40):
     x0, y0, x1, y1 = bb
     tpl = src_f[y0:y1, x0:x1]
     X0, Y0 = max(0, x0 - search), max(0, y0 - search)
-    win = dst_f[Y0:y1 + search, X0:x1 + search]
+    win = dst_f[Y0 : y1 + search, X0 : x1 + search]
     if tpl.size == 0 or win.shape[0] < tpl.shape[0] or win.shape[1] < tpl.shape[1]:
         return bb, 0.0
     r = cv2.matchTemplate(win, tpl, cv2.TM_CCOEFF_NORMED)

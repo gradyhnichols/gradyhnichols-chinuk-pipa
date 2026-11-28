@@ -12,6 +12,7 @@ Page indices are leaf numbers (0-based position in the sorted image list), the s
 
     python -m chinukpipa.text.pagesrc ITEM_DIR LEAF OUT.png [--max-side 1600]
 """
+
 from __future__ import annotations
 
 import io
@@ -89,8 +90,9 @@ def load_page(item_dir: str, leaf: int, *, margin: int = 40) -> Image.Image:
         im = im.rotate(-rot, expand=True)
     if "crop" in sd:
         x, y, w, h = sd["crop"]
-        im = im.crop((max(0, x - margin), max(0, y - margin),
-                      min(im.width, x + w + margin), min(im.height, y + h + margin)))
+        im = im.crop(
+            (max(0, x - margin), max(0, y - margin), min(im.width, x + w + margin), min(im.height, y + h + margin))
+        )
     return im
 
 

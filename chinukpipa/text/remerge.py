@@ -22,6 +22,7 @@ of each unit's reading: the stage-B reading of a box that is not joined, the new
 the path tested on the Creation page (joins on list-word scores, then two-word decoding of the units). A stage-B
 file read with another penalty, or without `best_word_score`, is refused. Without the options nothing changes.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -46,7 +47,7 @@ def compose(items, pad):
     y1 = max(o + p.shape[0] for o, (_, p) in zip(oy, items))
     canvas = np.full((y1 - y0, x1 - x0), 255, np.uint8)
     for (b, p), a, c in zip(items, ox, oy):
-        sub = canvas[c - y0:c - y0 + p.shape[0], a - x0:a - x0 + p.shape[1]]
+        sub = canvas[c - y0 : c - y0 + p.shape[0], a - x0 : a - x0 + p.shape[1]]
         np.minimum(sub, p, out=sub)
     return canvas
 
@@ -58,10 +59,18 @@ def main():
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--models", nargs="+", required=True)
     ap.add_argument("--lexicon", default=DEFAULT_LEXICON, help="word list TSV (default: %(default)s)")
-    ap.add_argument("--extra-lexicon", action="append", metavar="TSV",
-                    help="append the rows of this word list TSV to the main one (repeatable; as in stage B)")
-    ap.add_argument("--pair-penalty", type=float, metavar="NATS",
-                    help="propose two-word readings and add NATS to their loss (as in stage B; default: off)")
+    ap.add_argument(
+        "--extra-lexicon",
+        action="append",
+        metavar="TSV",
+        help="append the rows of this word list TSV to the main one (repeatable; as in stage B)",
+    )
+    ap.add_argument(
+        "--pair-penalty",
+        type=float,
+        metavar="NATS",
+        help="propose two-word readings and add NATS to their loss (as in stage B; default: off)",
+    )
     ap.add_argument("--books", default="")
     ap.add_argument("--leaves", default="")
     ap.add_argument("--device", default="cpu")
@@ -69,6 +78,7 @@ def main():
     ap.add_argument("--max-group", type=int, default=3)
     a = ap.parse_args()
     import torch
+
     if a.threads:
         torch.set_num_threads(a.threads)
     if a.pair_penalty is not None and not math.isfinite(a.pair_penalty):
@@ -85,11 +95,15 @@ def main():
             continue
         rd = json.load(open(rp, encoding="utf-8"))
         if rd.get("n_candidates") != ens.N or len(rd.get("models", [])) != len(a.models):
-            sys.exit(f"{rp}: read with another word list or model set (n_candidates {rd.get('n_candidates')} vs "
-                     f"{ens.N}, {len(rd.get('models', []))} vs {len(a.models)} models); use the stage-B lexicon and models")
+            sys.exit(
+                f"{rp}: read with another word list or model set (n_candidates {rd.get('n_candidates')} vs "
+                f"{ens.N}, {len(rd.get('models', []))} vs {len(a.models)} models); use the stage-B lexicon and models"
+            )
         if rd.get("pair_penalty") != a.pair_penalty:
-            sys.exit(f"{rp}: read with pair penalty {rd.get('pair_penalty')}, this run has {a.pair_penalty}: the "
-                     "scores of the pieces and of the joined images must be of the same kind; use the stage-B value")
+            sys.exit(
+                f"{rp}: read with pair penalty {rd.get('pair_penalty')}, this run has {a.pair_penalty}: the "
+                "scores of the pieces and of the joined images must be of the same kind; use the stage-B value"
+            )
         if a.pair_penalty is not None and any("best_word_score" not in w for w in rd["words"]):
             sys.exit(f"{rp}: a word has no best_word_score; read stage B again with this version")
         seg = json.load(open(os.path.join(a.pages, f"{stem}_seg.json"), encoding="utf-8"))
@@ -120,8 +134,11 @@ def main():
         for ln in seg["lines"]:
             if ln["kind"] != "text":
                 continue
-            ws = [((ln["number"], wi + 1), wd) for wi, wd in enumerate(ln["words"])
-                  if wd["kind"] == "word" and (ln["number"], wi + 1) in reading]
+            ws = [
+                ((ln["number"], wi + 1), wd)
+                for wi, wd in enumerate(ln["words"])
+                if wd["kind"] == "word" and (ln["number"], wi + 1) in reading
+            ]
             ws.sort(key=lambda kw: kw[1]["bbox"][0])
             g_keys, g_read = None, None
             for key, wd in ws:
@@ -141,21 +158,37 @@ def main():
         words = []
         for keys, r in out_words:
             bb = [crop[k][0] for k in keys]
-            w = {"boxes": [f"{k[0]}.{k[1]}" for k in keys], "line": keys[0][0], "index": keys[0][1],
-                 "bbox": [min(b[0] for b in bb), min(b[1] for b in bb), max(b[2] for b in bb), max(b[3] for b in bb)]}
+            w = {
+                "boxes": [f"{k[0]}.{k[1]}" for k in keys],
+                "line": keys[0][0],
+                "index": keys[0][1],
+                "bbox": [min(b[0] for b in bb), min(b[1] for b in bb), max(b[2] for b in bb), max(b[3] for b in bb)],
+            }
             w.update({k: v for k, v in r.items() if k not in ("line", "index", "bbox")})
             words.append(w)
         rule = "join if gap < gap_stats.mode_large_px and best loss(joined) < sum of best losses"
-        used = {}           # what the options add to the file; with none of them the file is what it always was
+        used = {}  # what the options add to the file; with none of them the file is what it always was
         if a.extra_lexicon:
             used["extra_lexicons"] = [os.path.basename(p) for p in a.extra_lexicon]
         if a.pair_penalty is not None:
             used["pair_penalty"] = a.pair_penalty
-            rule += (" (best loss = best list word's score, best_word_score: two-word readings take no part in the"
-                     " decision; the units are read with them)")
-        out = {"item": book, "leaf": leaf, "scale": scale, "models": a.models, "lexicon": os.path.basename(a.lexicon),
-               **used, "merge_rule": rule, "gap_max_px": gmax, "joins": joins,
-               "reading": "machine reading (CRNN ensemble), not checked by a person", "words": words}
+            rule += (
+                " (best loss = best list word's score, best_word_score: two-word readings take no part in the"
+                " decision; the units are read with them)"
+            )
+        out = {
+            "item": book,
+            "leaf": leaf,
+            "scale": scale,
+            "models": a.models,
+            "lexicon": os.path.basename(a.lexicon),
+            **used,
+            "merge_rule": rule,
+            "gap_max_px": gmax,
+            "joins": joins,
+            "reading": "machine reading (CRNN ensemble), not checked by a person",
+            "words": words,
+        }
         with open(os.path.join(a.out_dir, f"{stem}_merged.json"), "w", encoding="utf-8") as fh:
             json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
         tot["pages"] += 1
@@ -168,4 +201,4 @@ def main():
 if __name__ == "__main__":
     main()
     sys.stdout.flush()
-    os._exit(0)   # all outputs are closed; skips library unloading, which can crash some CUDA installs at exit
+    os._exit(0)  # all outputs are closed; skips library unloading, which can crash some CUDA installs at exit

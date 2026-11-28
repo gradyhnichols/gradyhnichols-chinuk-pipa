@@ -4,6 +4,7 @@ and noise, applied per sample to a padded batch of word images (ink = 1, backgro
 Synthetic words come from a fixed set of rendered images; warping them freshly at every step stops the network
 from memorising those images and imitates the irregularity of handwriting.
 """
+
 from __future__ import annotations
 
 import math
@@ -26,8 +27,13 @@ def _blur(x: torch.Tensor, sigma: float) -> torch.Tensor:
     return F.conv2d(F.pad(x, (0, 0, r, r), mode="replicate"), k.view(1, 1, -1, 1))
 
 
-def augment_batch(X: torch.Tensor, widths_px: torch.Tensor, p: float = 0.8, strength: float = 1.0,
-                  generator: torch.Generator | None = None) -> torch.Tensor:
+def augment_batch(
+    X: torch.Tensor,
+    widths_px: torch.Tensor,
+    p: float = 0.8,
+    strength: float = 1.0,
+    generator: torch.Generator | None = None,
+) -> torch.Tensor:
     """X: (B,1,H,W) float in [0,1]; widths_px: (B,) content width of each sample in pixels.
     Each sample is augmented with probability p; strength scales every perturbation."""
     B, _, H, W = X.shape
@@ -38,15 +44,18 @@ def augment_batch(X: torch.Tensor, widths_px: torch.Tensor, p: float = 0.8, stre
         return torch.rand(*shape, device=dev, generator=g) * (hi - lo) + lo
 
     on = (torch.rand(B, device=dev, generator=g) < p).float()
-    s = strength * on                                                      # per-sample strength, 0 = untouched
+    s = strength * on  # per-sample strength, 0 = untouched
 
     # --- geometry: rotation + shear about each word's centre, plus smooth elastic displacement (pixels)
-    ys, xs = torch.meshgrid(torch.arange(H, device=dev, dtype=torch.float32),
-                            torch.arange(W, device=dev, dtype=torch.float32), indexing="ij")
+    ys, xs = torch.meshgrid(
+        torch.arange(H, device=dev, dtype=torch.float32),
+        torch.arange(W, device=dev, dtype=torch.float32),
+        indexing="ij",
+    )
     cx = (widths_px.to(dev).float() / 2).view(B, 1, 1)
     cy = H / 2
-    th = (U(B) * 0.05 * s).view(B, 1, 1)                                    # about +-3 degrees
-    sh = (U(B) * 0.20 * s).view(B, 1, 1)                                    # slant
+    th = (U(B) * 0.05 * s).view(B, 1, 1)  # about +-3 degrees
+    sh = (U(B) * 0.20 * s).view(B, 1, 1)  # slant
     dx, dy = xs[None] - cx, ys[None] - cy
     sx = torch.cos(th) * dx - torch.sin(th) * dy + sh * dy + cx
     sy = torch.sin(th) * dx + torch.cos(th) * dy + cy

@@ -15,6 +15,7 @@ Speed options (--workers, --bucket, --pad-to, --precision, --channels-last, --cu
 a run goes, not what it learns from; some of them (batch grouping, precision) can still shift results within
 run-to-run noise, so check accuracy when changing them (chinukpipa/htr/bench.py measures the speed).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -30,8 +31,18 @@ import numpy as np
 import torch
 from torch.utils.data import BatchSampler, DataLoader, Subset, WeightedRandomSampler
 
-from chinukpipa.htr.data import (BucketBatchSampler, MixDataset, RealDataset, SynthDataset, collate,
-                                 dataset_widths, parse_scales, seed_worker, split_of, vocab)
+from chinukpipa.htr.data import (
+    BucketBatchSampler,
+    MixDataset,
+    RealDataset,
+    SynthDataset,
+    collate,
+    dataset_widths,
+    parse_scales,
+    seed_worker,
+    split_of,
+    vocab,
+)
 from chinukpipa.htr.gpu_aug import augment_batch
 from chinukpipa.htr.model import CRNN, greedy_decode
 from chinukpipa.provenance import run_provenance
@@ -88,8 +99,12 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--epochs", type=int, default=10)
     ap.add_argument("--bs", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-3)
-    ap.add_argument("--real-train-weight", type=float, default=0.0,
-                    help="share of each training batch drawn from real training words (0 = synthetic only)")
+    ap.add_argument(
+        "--real-train-weight",
+        type=float,
+        default=0.0,
+        help="share of each training batch drawn from real training words (0 = synthetic only)",
+    )
     ap.add_argument("--steps-per-epoch", type=int, default=1000)
     ap.add_argument("--init")
     ap.add_argument("--seed", type=int, default=0)
@@ -100,12 +115,19 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--gpu-aug-strength", type=float, default=1.0)
     ap.add_argument("--split-seed", default="v0", help="train/test split by word (other values give other folds)")
     ap.add_argument("--hidden", type=int, default=128, help="LSTM width")
-    ap.add_argument("--all-real", action="store_true",
-                    help="train on every real word (for a final model; test metrics are then not held out)")
+    ap.add_argument(
+        "--all-real",
+        action="store_true",
+        help="train on every real word (for a final model; test metrics are then not held out)",
+    )
     ap.add_argument("--eval-every", type=int, default=1, help="evaluate every N epochs (and always after the last)")
     g = ap.add_argument_group("speed")
-    g.add_argument("--workers", type=int, default=0, help="DataLoader worker processes (0 = prepare batches in the "
-                   "training process)")
+    g.add_argument(
+        "--workers",
+        type=int,
+        default=0,
+        help="DataLoader worker processes (0 = prepare batches in the training process)",
+    )
     g.add_argument("--bucket", type=int, default=0, help="group each N batches' worth of samples by width (0 = off)")
     g.add_argument("--pad-to", type=int, default=4, help="pad each batch's width to a multiple of this (of 4)")
     g.add_argument("--precision", choices=["fp32", "fp16", "bf16"], help="CUDA autocast precision (default fp32)")
@@ -120,8 +142,18 @@ def build_data(a, v, device):
     scales = parse_scales(a.real_scales)
     ss = a.split_seed
     tr_split = None if a.all_real else "train"
-    real_train = RealDataset(a.real, a.crops, v, split=tr_split, augment_p=0.7, seed=a.seed, scales=scales,
-                             scale_aug=a.scale_aug, split_seed=ss, u8=True)
+    real_train = RealDataset(
+        a.real,
+        a.crops,
+        v,
+        split=tr_split,
+        augment_p=0.7,
+        seed=a.seed,
+        scales=scales,
+        scale_aug=a.scale_aug,
+        split_seed=ss,
+        u8=True,
+    )
     real_train_eval = RealDataset(a.real, a.crops, v, split="train", scales=scales, split_seed=ss)  # for metrics
     real_test = RealDataset(a.real, a.crops, v, split="test", scales=scales, split_seed=ss)
     test_seqs = {" ".join(it[1]) for it in real_test.items}
@@ -130,10 +162,16 @@ def build_data(a, v, device):
         if a.all_real:
             return False
         return " ".join(toks) in test_seqs or (not latin.startswith("~") and split_of(latin, seed=ss) == "test")
+
     parts, weights = [], []
     synth_val = None
-    info = {"real_train": len(real_train), "real_test": len(real_test), "synth": 0, "synth_excluded": 0,
-            "real_train_lookalikes_dropped": real_train.lookalikes_dropped}
+    info = {
+        "real_train": len(real_train),
+        "real_test": len(real_test),
+        "synth": 0,
+        "synth_excluded": 0,
+        "real_train_lookalikes_dropped": real_train.lookalikes_dropped,
+    }
     a.synth = expand_dirs(a.synth)
     if a.synth:
         synth = SynthDataset(a.synth, v, scale_aug=a.scale_aug, seed=a.seed, exclude=is_test_word, u8=True)
@@ -141,7 +179,7 @@ def build_data(a, v, device):
         idx = list(range(len(synth)))
         random.Random(a.seed).shuffle(idx)
         nval = min(1000, len(idx) // 50)
-        synth_val = Subset(synth, idx[:nval])     # evaluate() turns uint8 batches into floats too
+        synth_val = Subset(synth, idx[:nval])  # evaluate() turns uint8 batches into floats too
         tr_idx = idx[nval:]
         parts.append((synth, tr_idx))
         weights += [(1 - a.real_train_weight) / len(tr_idx)] * len(tr_idx)
@@ -156,15 +194,27 @@ def build_data(a, v, device):
     train = MixDataset(parts)
     widths = dataset_widths(train) if a.bucket else None
     if a.bucket and widths is not None:
-        bsampler = BucketBatchSampler(weights, widths, a.bs, a.steps_per_epoch, pool=a.bucket, seed=a.seed,
-                                      scale_aug=a.scale_aug, width_model=train.width_model() if a.scale_aug else None)
+        bsampler = BucketBatchSampler(
+            weights,
+            widths,
+            a.bs,
+            a.steps_per_epoch,
+            pool=a.bucket,
+            seed=a.seed,
+            scale_aug=a.scale_aug,
+            width_model=train.width_model() if a.scale_aug else None,
+        )
     else:
-        bsampler = BatchSampler(WeightedRandomSampler(weights, num_samples=a.steps_per_epoch * a.bs,
-                                                      replacement=True), a.bs, drop_last=False)
+        bsampler = BatchSampler(
+            WeightedRandomSampler(weights, num_samples=a.steps_per_epoch * a.bs, replacement=True),
+            a.bs,
+            drop_last=False,
+        )
     kw = {"num_workers": a.workers, "pin_memory": device == "cuda"}
     if a.workers > 0:
         kw.update(persistent_workers=True, prefetch_factor=4, worker_init_fn=seed_worker)
     tl = DataLoader(train, batch_sampler=bsampler, collate_fn=partial(collate, pad_to=a.pad_to), **kw)
+
     # evaluation batches are sorted by width: a model trained on width-bucketed batches rarely sees long runs of
     # padding, and reading such padding (in the backward LSTM) degrades its output; sorted batches have little padding
     def by_width(ds, idx=None):
@@ -173,6 +223,7 @@ def build_data(a, v, device):
         if w is not None:
             idx = sorted(idx, key=lambda i: w[i])
         return DataLoader(Subset(ds, idx), batch_size=16, collate_fn=collate)
+
     loaders = {"real_test": by_width(real_test), "real_train": by_width(real_train_eval)}
     for src in sorted({it[4] for it in real_test.items}):
         loaders[f"real_test_{src}"] = by_width(real_test, [i for i, it in enumerate(real_test.items) if it[4] == src])
@@ -244,21 +295,28 @@ def main():
     tl, loaders, info = build_data(a, v, device)
     if a.synth:
         print(f"synthetic samples of held-out test words dropped: {info['synth_excluded']}", flush=True)
-    print(f"real training rows dropped as look-alikes of test words: {info['real_train_lookalikes_dropped']}", flush=True)
-    prov = run_provenance([*a.real, *(p for d in a.synth for p in glob.glob(os.path.join(d, "labels.tsv")))]
-                          + ([a.init] if a.init else []))
+    print(
+        f"real training rows dropped as look-alikes of test words: {info['real_train_lookalikes_dropped']}", flush=True
+    )
+    prov = run_provenance(
+        [*a.real, *(p for d in a.synth for p in glob.glob(os.path.join(d, "labels.tsv")))]
+        + ([a.init] if a.init else [])
+    )
     prov["device"] = torch.cuda.get_device_name(0) if device == "cuda" else "cpu"
     tr = Trainer(a, v, device, a.epochs * a.steps_per_epoch)
     log = []
-    print(f"device={device} precision={tr.precision} vocab={len(v)} real_train={info['real_train']} "
-          f"real_test={info['real_test']} synth={info['synth']} workers={a.workers} bucket={a.bucket}", flush=True)
+    print(
+        f"device={device} precision={tr.precision} vocab={len(v)} real_train={info['real_train']} "
+        f"real_test={info['real_test']} synth={info['synth']} workers={a.workers} bucket={a.bucket}",
+        flush=True,
+    )
     for ep in range(1, a.epochs + 1):
         t0, n = time.time(), 0
         tot = torch.zeros((), device=device)
         for X, targets, lengths, widths, _ in tl:
             tot += tr(X, targets, lengths, widths)
             n += 1
-        rec = {"epoch": ep, "loss": float(tot) / max(1, n)}   # float() waits for the GPU to finish the epoch
+        rec = {"epoch": ep, "loss": float(tot) / max(1, n)}  # float() waits for the GPU to finish the epoch
         rec["sec"] = round(time.time() - t0)
         if ep % max(1, a.eval_every) == 0 or ep == a.epochs:
             t1 = time.time()
@@ -283,9 +341,10 @@ def exit_now(code: int = 0) -> None:
     sys.stderr.flush()
     if os.name == "nt":
         import ctypes
+
         k = ctypes.windll.kernel32
-        k.GetCurrentProcess.restype = ctypes.c_void_p          # a HANDLE is pointer-sized: without these
-        k.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]   # ctypes passes a 32-bit int
+        k.GetCurrentProcess.restype = ctypes.c_void_p  # a HANDLE is pointer-sized: without these
+        k.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]  # ctypes passes a 32-bit int
         k.TerminateProcess(k.GetCurrentProcess(), code)
     os._exit(code)
 

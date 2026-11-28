@@ -17,11 +17,12 @@ build script does the latter, to share ``normalize_headword`` / ``skeleton``).
 Typical use::
 
     from chinukpipa.lexicon import Lexicon
-    lex = Lexicon.load()                       # merged lexicon, all sources
-    lex.lookup("klootchman")                   # exact (after normalization)
-    lex.fuzzy("tloos", max_dist=1)             # edit-distance neighbours (+ skeleton siblings)
-    lex.fuzzy("kloochmin", kamloops=True)      # only words in Le Jeune
-    lex.variants_of("tloos")                   # same phonetic skeleton
+
+    lex = Lexicon.load()  # merged lexicon, all sources
+    lex.lookup("klootchman")  # exact (after normalization)
+    lex.fuzzy("tloos", max_dist=1)  # edit-distance neighbours (+ skeleton siblings)
+    lex.fuzzy("kloochmin", kamloops=True)  # only words in Le Jeune
+    lex.variants_of("tloos")  # same phonetic skeleton
 
 Normalization (``normalize_headword``) lower-cases, strips accents, drops
 hyphens/apostrophes/periods (Gibbs and Shaw use them to mark syllables and
@@ -56,7 +57,7 @@ __all__ = [
     "DEFAULT_DATA_DIR",
 ]
 
-MAX_SKEL_CLUSTER = 8   # two-letter skeletons shared by more headwords than this are treated as uninformative
+MAX_SKEL_CLUSTER = 8  # two-letter skeletons shared by more headwords than this are treated as uninformative
 
 DEFAULT_DATA_DIR = Path(
     os.environ.get(
@@ -214,7 +215,7 @@ class _BKTree:
         stack = [self.root]
         while stack:
             node = stack.pop()
-            d = levenshtein(w, node[0])      # exact distance: the pruning below needs it
+            d = levenshtein(w, node[0])  # exact distance: the pruning below needs it
             if d <= max_dist:
                 out.append((d, node[0]))
             for dd, child in node[1].items():
@@ -315,7 +316,8 @@ class Lexicon:
                 by_skel[sk].append(h)
         # two-letter skeletons shared by more than MAX_SKEL_CLUSTER headwords are too ambiguous to be useful
         self._by_skel: Dict[str, List[str]] = {
-            k: v for k, v in by_skel.items() if len(k) >= 3 or len(v) <= MAX_SKEL_CLUSTER}
+            k: v for k, v in by_skel.items() if len(k) >= 3 or len(v) <= MAX_SKEL_CLUSTER
+        }
         self._bk: Optional[_BKTree] = None
 
     # -- construction ------------------------------------------------------
@@ -370,9 +372,7 @@ class Lexicon:
         d = Path(data_dir) if data_dir else DEFAULT_DATA_DIR
         path = d / "lexicon.tsv"
         if not path.exists():
-            raise FileNotFoundError(
-                f"{path} not found - run scripts/build_lexicon.py first"
-            )
+            raise FileNotFoundError(f"{path} not found - run scripts/build_lexicon.py first")
         want = set(sources) if sources else None
         order = {"A": 0, "B": 1, "C": 2}
         entries: List[Entry] = []
@@ -526,18 +526,13 @@ def _cli(argv: Sequence[str]) -> int:
     for w in a.word:
         m = lex.lookup(w)
         if m:
-            print(
-                f"{w} -> {m.headword}  [{', '.join(m.sources)}]"
-                f"{'  KAMLOOPS' if m.kamloops else ''}"
-            )
+            print(f"{w} -> {m.headword}  [{', '.join(m.sources)}]{'  KAMLOOPS' if m.kamloops else ''}")
             for g in m.glosses_en[:4]:
                 print("    en:", g)
         else:
             print(f"{w}: not found")
         if a.fuzzy or not m:
-            for h, d, mm in lex.fuzzy(
-                w, max_dist=a.fuzzy or 2, kamloops=True if a.kamloops else None
-            ):
+            for h, d, mm in lex.fuzzy(w, max_dist=a.fuzzy or 2, kamloops=True if a.kamloops else None):
                 print(f"    ~{d} {h}  [{', '.join(mm.sources)}]  {(mm.glosses_en or [''])[0][:50]}")
     return 0
 

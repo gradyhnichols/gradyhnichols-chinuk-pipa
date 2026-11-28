@@ -8,6 +8,7 @@
 alone does not reproduce the run). `data` holds the SHA-256 and size of every input file named, so a later
 change to the ground truth shows up as a different hash.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -30,11 +31,16 @@ def sha256_file(path: str) -> str:
 
 def git_state(root: str = _ROOT) -> dict:
     """Commit, branch and dirty flag of the repository; {} where git or the repository is missing."""
+
     def run(*args):
         return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, check=True).stdout.strip()
+
     try:
-        return {"commit": run("rev-parse", "HEAD"), "branch": run("rev-parse", "--abbrev-ref", "HEAD"),
-                "dirty": bool(run("status", "--porcelain", "--untracked-files=no"))}
+        return {
+            "commit": run("rev-parse", "HEAD"),
+            "branch": run("rev-parse", "--abbrev-ref", "HEAD"),
+            "dirty": bool(run("status", "--porcelain", "--untracked-files=no")),
+        }
     except (OSError, subprocess.CalledProcessError):
         return {}
 

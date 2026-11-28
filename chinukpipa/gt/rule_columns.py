@@ -10,6 +10,7 @@ row takes the shorthand and gloss components whose vertical centres fall inside 
 Output rows have the same fields as chinukpipa.gt.harvest_vocab proposals (boxes in the deskewed page frame),
 without OCR. They are proposals only and must be read and checked against the images.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -32,9 +33,20 @@ def _components(b: np.ndarray):
         ys, xs = sl
         area = int((lab[sl] == i).sum())
         h, w = ys.stop - ys.start, xs.stop - xs.start
-        out.append({"x0": xs.start, "x1": xs.stop, "y0": ys.start, "y1": ys.stop, "area": area,
-                    "cx": (xs.start + xs.stop) / 2, "cy": (ys.start + ys.stop) / 2, "fill": area / max(1, h * w),
-                    "h": h, "w": w})
+        out.append(
+            {
+                "x0": xs.start,
+                "x1": xs.stop,
+                "y0": ys.start,
+                "y1": ys.stop,
+                "area": area,
+                "cx": (xs.start + xs.stop) / 2,
+                "cy": (ys.start + ys.stop) / 2,
+                "fill": area / max(1, h * w),
+                "h": h,
+                "w": w,
+            }
+        )
     return out
 
 
@@ -58,13 +70,14 @@ def find_rules(comps, page_w: int, max_dot: int = 900, min_dots: int = 8, tol: i
     return [m for _, m in rules], dots
 
 
-def harvest_page(gray, *, row_gap: int = 30, rules: tuple[float, float] | None = None, straighten: bool = True,
-                 flatten: bool = False):
+def harvest_page(
+    gray, *, row_gap: int = 30, rules: tuple[float, float] | None = None, straighten: bool = True, flatten: bool = False
+):
     g, angle = deskew(gray) if straighten else (gray, 0.0)
     a = np.asarray(g, dtype=np.float32)
-    if flatten:   # even out uneven lighting / pale ink before thresholding
+    if flatten:  # even out uneven lighting / pale ink before thresholding
         a = np.clip(a / np.maximum(ndi.gaussian_filter(a, 25), 1), 0, 1.2) * 200
-        a = ndi.gaussian_filter(a, 2.0)   # join dotted (porous) ink into solid strokes
+        a = ndi.gaussian_filter(a, 2.0)  # join dotted (porous) ink into solid strokes
     b = binarize(a)
     b = ndi.binary_opening(b, iterations=1)
     comps = [c for c in _components(b) if c["area"] >= 30]
@@ -72,7 +85,7 @@ def harvest_page(gray, *, row_gap: int = 30, rules: tuple[float, float] | None =
     if rules is None:
         if len(found) < 2:
             return angle, found, []
-        rules = found[:2]            # the two strongest rules
+        rules = found[:2]  # the two strongest rules
     r1, r2 = sorted(rules)
     dot_ids = {id(d) for d in dots if min(abs(d["cx"] - r1), abs(d["cx"] - r2)) < 40}
     ink = [c for c in comps if id(c) not in dot_ids and c["h"] < 300 and c["w"] < 900]
@@ -84,7 +97,7 @@ def harvest_page(gray, *, row_gap: int = 30, rules: tuple[float, float] | None =
     lat.sort(key=lambda c: c["cy"])
     bands = []
     for c in lat:
-        if c["area"] < 120:            # stray specks
+        if c["area"] < 120:  # stray specks
             continue
         if bands and c["cy"] - bands[-1]["cy_max"] < row_gap:
             B = bands[-1]
@@ -92,15 +105,25 @@ def harvest_page(gray, *, row_gap: int = 30, rules: tuple[float, float] | None =
             B["cy_max"] = max(B["cy_max"], c["cy"])
         else:
             bands.append({"comps": [c], "cy_max": c["cy"]})
-    bands = [B for B in bands if sum(c["area"] for c in B["comps"]) >= 400 and
-             max(c["x1"] for c in B["comps"]) - min(c["x0"] for c in B["comps"]) >= 40]
+    bands = [
+        B
+        for B in bands
+        if sum(c["area"] for c in B["comps"]) >= 400
+        and max(c["x1"] for c in B["comps"]) - min(c["x0"] for c in B["comps"]) >= 40
+    ]
     rows = []
     for B in bands:
         y0 = min(c["y0"] for c in B["comps"])
         y1 = max(c["y1"] for c in B["comps"])
-        rows.append({"mid": (y0 + y1) / 2, "half": (y1 - y0) / 2,
-                     "bbox_latin": [min(c["x0"] for c in B["comps"]), y0, max(c["x1"] for c in B["comps"]), y1],
-                     "sh": [], "gl": []})
+        rows.append(
+            {
+                "mid": (y0 + y1) / 2,
+                "half": (y1 - y0) / 2,
+                "bbox_latin": [min(c["x0"] for c in B["comps"]), y0, max(c["x1"] for c in B["comps"]), y1],
+                "sh": [],
+                "gl": [],
+            }
+        )
     # each shorthand / gloss component goes to the single nearest row (if it is close enough)
     for key, cs in (("sh", sh), ("gl", gl)):
         for c in cs:
@@ -112,8 +135,16 @@ def harvest_page(gray, *, row_gap: int = 30, rules: tuple[float, float] | None =
     for r in rows:
         for key, f in (("sh", "bbox_shorthand"), ("gl", "bbox_gloss")):
             got = r.pop(key)
-            r[f] = [min(c["x0"] for c in got), min(c["y0"] for c in got), max(c["x1"] for c in got),
-                    max(c["y1"] for c in got)] if got else None
+            r[f] = (
+                [
+                    min(c["x0"] for c in got),
+                    min(c["y0"] for c in got),
+                    max(c["x1"] for c in got),
+                    max(c["y1"] for c in got),
+                ]
+                if got
+                else None
+            )
     return angle, (r1, r2), rows, g
 
 
@@ -138,10 +169,19 @@ def main():
             print(item, p, f"deskew={angle:.2f} rules={[round(r) for r in rules]} rows={len(rows)}")
             for k, r in enumerate(rows):
                 rid = f"{item}_p{p:03d}_R_r{k:02d}"
-                rec = {"id": rid, "ia_item": item, "page_index": p, "frame": {"deskew_deg": angle},
-                       "page_size": list(g.size), "crop_clean": True, "bbox_latin": r["bbox_latin"],
-                       "bbox_shorthand": r["bbox_shorthand"], "bbox_gloss": r["bbox_gloss"],
-                       "latin_ocr": "", "gloss_ocr": ""}
+                rec = {
+                    "id": rid,
+                    "ia_item": item,
+                    "page_index": p,
+                    "frame": {"deskew_deg": angle},
+                    "page_size": list(g.size),
+                    "crop_clean": True,
+                    "bbox_latin": r["bbox_latin"],
+                    "bbox_shorthand": r["bbox_shorthand"],
+                    "bbox_gloss": r["bbox_gloss"],
+                    "latin_ocr": "",
+                    "gloss_ocr": "",
+                }
                 for f in ("latin", "shorthand", "gloss"):
                     bb = rec[f"bbox_{f}"]
                     if bb:

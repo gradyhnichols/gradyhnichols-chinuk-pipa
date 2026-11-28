@@ -31,6 +31,7 @@ components, of the stroke width and of the line pitch.
 Coordinates in the JSON are pixels of the deskewed page (`page_size`); `load_and_prepare(..., angle)` rebuilds
 that page, so crops can be taken later without storing the page image.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -74,8 +75,14 @@ def binarize(norm: np.ndarray, t: float | None = None, weak: float = 0.3) -> tup
     return apply_hysteresis_threshold(1.0 - norm, 1.0 - (t + weak * (1.0 - t)), 1.0 - t), t
 
 
-def estimate_skew(binary: np.ndarray, max_deg: float = 3.0, step: float = 0.05, bin_px: float = 2.0,
-                  max_points: int = 400_000, seed: int = 0) -> float:
+def estimate_skew(
+    binary: np.ndarray,
+    max_deg: float = 3.0,
+    step: float = 0.05,
+    bin_px: float = 2.0,
+    max_points: int = 400_000,
+    seed: int = 0,
+) -> float:
     """Angle (degrees, PIL rotate() convention) that makes the text lines horizontal: the ink pixels are projected
     onto the rotated vertical axis and the angle with the sharpest projection profile (largest sum of squared
     differences between neighbouring bins) wins. Projecting coordinates avoids the bias toward 0 degrees that
@@ -144,7 +151,7 @@ def load_and_prepare(item_dir: str, leaf: int, angle: float | None = None):
     binary = np.zeros(gray.shape, bool)
     binary[y0:y1, x0:x1], thr = binarize(norm[y0:y1, x0:x1])
     if angle is None:
-        hm, vm = find_rules(binary)          # long rules can have a slightly different angle from the text
+        hm, vm = find_rules(binary)  # long rules can have a slightly different angle from the text
         angle = estimate_skew(binary & ~hm & ~vm)
     if abs(angle) >= 0.05:
         im = Image.fromarray((norm * 255).astype(np.uint8)).rotate(angle, resample=Image.BICUBIC, fillcolor=255)
@@ -180,7 +187,7 @@ def _boxes(mask: np.ndarray):
 @dataclass
 class Comp:
     id: int
-    bbox: list          # x0, y0, x1, y1 (exclusive)
+    bbox: list  # x0, y0, x1, y1 (exclusive)
     area: int
     cx: float
     cy: float
@@ -206,8 +213,15 @@ def components(binary: np.ndarray, min_area: int):
             continue
         ys, xs = sl
         yy, xx = np.nonzero(lab[sl] == k)
-        comps.append(Comp(k, [xs.start, ys.start, xs.stop, ys.stop], int(areas[k]),
-                          float(xx.mean() + xs.start), float(yy.mean() + ys.start)))
+        comps.append(
+            Comp(
+                k,
+                [xs.start, ys.start, xs.stop, ys.stop],
+                int(areas[k]),
+                float(xx.mean() + xs.start),
+                float(yy.mean() + ys.start),
+            )
+        )
     return lab, comps
 
 
@@ -216,11 +230,11 @@ def mark_frame(comps: list[Comp], page_w: int, page_h: int, h_ref: float, sw: fl
     one column (or one row) within a few stroke widths, evenly spaced and alike, spread over >= 30% of the page
     side, with (almost) no word-sized ink reaching across. Members and any small component near the fitted frame
     line become role='frame'; components outside the frame rectangle become role='outside'."""
+
     def small_of(c, f=1.0):
         """dots and short dashes (a dash may be as long as a word is tall, but it is thin)"""
         thin = min(c.w, c.h) <= 0.35 * max(c.w, c.h)
-        return c.role == "text" and c.area < 0.25 * f * word_area and \
-            max(c.w, c.h) < (1.6 if thin else 0.9) * f * h_ref
+        return c.role == "text" and c.area < 0.25 * f * word_area and max(c.w, c.h) < (1.6 if thin else 0.9) * f * h_ref
 
     small = [c for c in comps if small_of(c)]
     words = [c for c in comps if c.role == "text" and c.area >= 0.25 * word_area]
@@ -261,7 +275,11 @@ def mark_frame(comps: list[Comp], page_w: int, page_h: int, h_ref: float, sw: fl
                 a, b = pos, 0.0
             ext = 0.1 * (hi - lo)
             for d in comps:
-                if small_of(d, 1.5) and lo - ext <= other(d) <= hi + ext and abs(key(d) - (a + b * other(d))) <= 2 * tol:
+                if (
+                    small_of(d, 1.5)
+                    and lo - ext <= other(d) <= hi + ext
+                    and abs(key(d) - (a + b * other(d))) <= 2 * tol
+                ):
                     d.role = "frame"
                     used.add(d.id)
             found.append({"axis": axis, "pos": round(pos, 1), "n": len(group), "extent": [round(lo), round(hi)]})
@@ -275,8 +293,12 @@ def mark_frame(comps: list[Comp], page_w: int, page_h: int, h_ref: float, sw: fl
     for c in comps:
         if c.role != "text":
             continue
-        if (left is not None and c.cx < left) or (right is not None and c.cx > right) or \
-                (top is not None and c.cy < top) or (bottom is not None and c.cy > bottom):
+        if (
+            (left is not None and c.cx < left)
+            or (right is not None and c.cx > right)
+            or (top is not None and c.cy < top)
+            or (bottom is not None and c.cy > bottom)
+        ):
             c.role = "outside"
     return found, {"left": left, "right": right, "top": top, "bottom": bottom}
 
@@ -299,8 +321,12 @@ def mark_separators(comps: list[Comp], columns, h_med: float) -> list[list]:
             x0, x1 = min(d.bbox[0] for d in cl), max(d.bbox[2] for d in cl)
             ycen = np.mean([d.cy for d in cl])
             for d in flat:
-                if d not in cl and abs(d.cy - ycen) < 0.3 * h_med and d.bbox[0] < x1 + 0.5 * h_med \
-                        and d.bbox[2] > x0 - 0.5 * h_med:
+                if (
+                    d not in cl
+                    and abs(d.cy - ycen) < 0.3 * h_med
+                    and d.bbox[0] < x1 + 0.5 * h_med
+                    and d.bbox[2] > x0 - 0.5 * h_med
+                ):
                     cl.append(d)
                     grew = True
         seen.update(d.id for d in cl)
@@ -317,8 +343,14 @@ def mark_separators(comps: list[Comp], columns, h_med: float) -> list[list]:
         if abs(cx - 0.5 * (tx0 + tx1)) > 0.15 * (tx1 - tx0):
             continue
         ids = {d.id for d in cl}
-        neighbours = [d for d in text if d.id not in ids and abs(d.cy - cy) < 0.3 * h_med
-                      and d.bbox[0] < box[2] + 1.5 * h_med and d.bbox[2] > box[0] - 1.5 * h_med]
+        neighbours = [
+            d
+            for d in text
+            if d.id not in ids
+            and abs(d.cy - cy) < 0.3 * h_med
+            and d.bbox[0] < box[2] + 1.5 * h_med
+            and d.bbox[2] > box[0] - 1.5 * h_med
+        ]
         if neighbours:
             continue
         for d in cl:
@@ -333,20 +365,20 @@ def mark_separators(comps: list[Comp], columns, h_med: float) -> list[list]:
 @dataclass
 class Word:
     bbox: list
-    comps: list                                         # components forming the word (with `marks`)
-    marks: list = field(default_factory=list)          # small components inside the word's span
+    comps: list  # components forming the word (with `marks`)
+    marks: list = field(default_factory=list)  # small components inside the word's span
     outside_marks: list = field(default_factory=list)  # small components before/after it (punctuation, cross)
-    kind: str = "word"                                  # word | roman | punct
-    gap_before: float = -1.0                            # nearest-ink distance to the previous word (-1: first)
+    kind: str = "word"  # word | roman | punct
+    gap_before: float = -1.0  # nearest-ink distance to the previous word (-1: first)
 
 
 @dataclass
 class Line:
     number: int
     column: int
-    kind: str           # text | separator | pagenum | heading
+    kind: str  # text | separator | pagenum | heading
     bbox: list
-    fit: list           # y = fit[0] + fit[1] * x  (line centre)
+    fit: list  # y = fit[0] + fit[1] * x  (line centre)
     words: list = field(default_factory=list)
 
 
@@ -362,7 +394,7 @@ def _profile_peaks(comps: list[Comp], lab: np.ndarray, h_med: float):
     sm = ndi.gaussian_filter1d(prof, max(2.0, 0.2 * h_med))
     # line pitch: the strongest local maximum of the profile's autocorrelation between 0.5 and 5 h_med
     z = sm - sm.mean()
-    ac = np.correlate(z, z, mode="full")[len(z) - 1:]
+    ac = np.correlate(z, z, mode="full")[len(z) - 1 :]
     lo, hi = int(0.5 * h_med), int(min(len(ac) - 1, 5 * h_med))
     pk, _ = find_peaks(ac[lo:hi])
     pitch = float(lo + pk[np.argmax(ac[lo:hi][pk])]) if len(pk) else 1.5 * h_med
@@ -408,8 +440,7 @@ def assign_lines(body: list[Comp], centres: list[float], iters: int = 3):
         slopes = [f[1] for f, g in zip(fits, groups) if len(g) >= 4]
         if slopes:
             b = float(np.median(slopes))
-            fits = [[float(np.average([c.cy - b * c.cx for c in g], weights=[c.area for c in g])), b]
-                    for g in groups]
+            fits = [[float(np.average([c.cy - b * c.cx for c in g], weights=[c.area for c in g])), b] for g in groups]
     groups = assign(fits)
     return [(f, g) for f, g in zip(fits, groups) if g]
 
@@ -446,7 +477,7 @@ def chain_gaps(cs: list[Comp], pts: dict) -> list[float]:
     return [float(D[j, :j].min()) for j in range(1, len(cs))]
 
 
-MIN_SHARE_ABOVE = 0.25    # a valley with fewer gaps than this above it is not the word-gap valley (see gap_threshold)
+MIN_SHARE_ABOVE = 0.25  # a valley with fewer gaps than this above it is not the word-gap valley (see gap_threshold)
 
 
 def gap_threshold(all_gaps: list[float], h_med: float, bandwidth: float = 0.15):
@@ -477,7 +508,7 @@ def gap_threshold(all_gaps: list[float], h_med: float, bandwidth: float = 0.15):
         for j in pk:
             if grid[j] - grid[i] < np.log(2.0):
                 continue
-            v = i + int(np.argmin(dens[i:j + 1]))
+            v = i + int(np.argmin(dens[i : j + 1]))
             depth = min(dens[i], dens[j]) - dens[v]
             if best is None or depth > best[0]:
                 best = (depth, i, j, v)
@@ -487,14 +518,23 @@ def gap_threshold(all_gaps: list[float], h_med: float, bandwidth: float = 0.15):
         return otsu, stats
     _, i, j, v = best
     thr = float(np.exp(grid[v]))
-    valley = {"mode_small_px": round(float(np.exp(grid[i])), 1), "mode_large_px": round(float(np.exp(grid[j])), 1),
-              "valley_px": round(thr, 1), "valley_rel_h": round(thr / h_med, 3),
-              "valley_depth_rel": round(best[0] / dens.max(), 3),
-              "n_below": int((g <= thr).sum()), "n_above": int((g > thr).sum())}
+    valley = {
+        "mode_small_px": round(float(np.exp(grid[i])), 1),
+        "mode_large_px": round(float(np.exp(grid[j])), 1),
+        "valley_px": round(thr, 1),
+        "valley_rel_h": round(thr / h_med, 3),
+        "valley_depth_rel": round(best[0] / dens.max(), 3),
+        "n_below": int((g <= thr).sum()),
+        "n_above": int((g > thr).sum()),
+    }
     if valley["n_above"] < MIN_SHARE_ABOVE * len(g):
         # kept apart, so that stage C does not take this valley's "large mode" as the page's word-gap size
-        stats.update({"method": f"otsu (kde valley rejected: fewer than {MIN_SHARE_ABOVE:.0%} of the gaps above it)",
-                      "rejected_kde_valley": valley})
+        stats.update(
+            {
+                "method": f"otsu (kde valley rejected: fewer than {MIN_SHARE_ABOVE:.0%} of the gaps above it)",
+                "rejected_kde_valley": valley,
+            }
+        )
         return otsu, stats
     stats.update({"method": "kde valley", **valley})
     return thr, stats
@@ -579,8 +619,9 @@ def _nearest(pts_a: np.ndarray, tree) -> float:
     return float(tree.query(pts_a, k=1)[0].min())
 
 
-def build_words(cs: list[Comp], is_mark, thr: float, h_med: float, pts: dict, lab: np.ndarray,
-                min_hole: int = 4) -> list[Word]:
+def build_words(
+    cs: list[Comp], is_mark, thr: float, h_med: float, pts: dict, lab: np.ndarray, min_hole: int = 4
+) -> list[Word]:
     """Words of one line. Word-sized components are chained by nearest-ink distance (marks never bridge two
     words); each mark then joins the nearest word if it is within `thr` of it -- inside the word image when it
     lies within the word's horizontal span or is a small closed loop (a vowel circle), otherwise as an outside
@@ -611,7 +652,7 @@ def build_words(cs: list[Comp], is_mark, thr: float, h_med: float, pts: dict, la
             wd.marks.append(m.id)
         else:
             wd.outside_marks.append(m.id)
-    for grp, _ in (split_chain(loose, thr, pts) if loose else []):
+    for grp, _ in split_chain(loose, thr, pts) if loose else []:
         box = union([c.bbox for c in grp])
         gp = min([_nearest(np.concatenate([pts[c.id] for c in grp]), t) for t in trees], default=-1.0)
         # punctuation (. , : ; ! ? - =) has no closed loop; a lone small circle is a word (a vowel, e.g. vocative O)
@@ -656,7 +697,7 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
     vrules = [b for b in _boxes(vmask) if b[3] - b[1] > 0.2 * H]
     work = binary & ~hmask & ~vmask
     # --- components and size statistics
-    sw = stroke_width(work[H // 4: 3 * H // 4, W // 4: 3 * W // 4])
+    sw = stroke_width(work[H // 4 : 3 * H // 4, W // 4 : 3 * W // 4])
     min_area = max(4, int(round(0.5 * sw * sw)))
     lab, comps = components(work, min_area)
     for c in comps:
@@ -681,8 +722,9 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
     header_y = max([float(b[3]) for b in hrules if b[3] < 0.15 * H], default=0.0)
     footer_y = min([float(b[1]) for b in hrules if b[1] > 0.85 * H], default=float(H))
     for c in comps:
-        if c.role == "text" and ((header_y > 0 and c.cy < header_y + 0.3 * h_med) or
-                                 (footer_y < H and c.cy > footer_y - 0.3 * h_med)):
+        if c.role == "text" and (
+            (header_y > 0 and c.cy < header_y + 0.3 * h_med) or (footer_y < H and c.cy > footer_y - 0.3 * h_med)
+        ):
             c.role = "header"
     mark_area = 0.08 * word_area
 
@@ -692,7 +734,7 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
     seps = mark_separators(comps, columns, h_med)
     text = [c for c in comps if c.role == "text"]
     # --- lines per column
-    lines_raw = []      # (column, fit, comps, pitch)
+    lines_raw = []  # (column, fit, comps, pitch)
     pitch_by_col = []
     for ci, (cx0, cx1) in enumerate(columns):
         col = [c for c in text if cx0 <= c.cx < cx1]
@@ -753,15 +795,42 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
     roles: dict[str, int] = {}
     for c in comps:
         roles[c.role] = roles.get(c.role, 0) + 1
-    stats = {"page_size": [W, H], "stroke_width": round(sw, 2), "h_med": round(h_med, 1),
-             "word_area": round(word_area, 1), "min_area": min_area, "mark_area": round(mark_area, 1),
-             "pitch_by_column": [round(p, 1) for p in pitch_by_col], "word_gap_threshold_px": round(thr, 1),
-             "gap_stats": gap_stats, "columns": columns, "header_y": header_y, "footer_y": footer_y,
-             "hrules": hrules, "vrules": vrules, "frames": frames, "frame_box": frame_box,
-             "component_roles": roles}
+    stats = {
+        "page_size": [W, H],
+        "stroke_width": round(sw, 2),
+        "h_med": round(h_med, 1),
+        "word_area": round(word_area, 1),
+        "min_area": min_area,
+        "mark_area": round(mark_area, 1),
+        "pitch_by_column": [round(p, 1) for p in pitch_by_col],
+        "word_gap_threshold_px": round(thr, 1),
+        "gap_stats": gap_stats,
+        "columns": columns,
+        "header_y": header_y,
+        "footer_y": footer_y,
+        "hrules": hrules,
+        "vrules": vrules,
+        "frames": frames,
+        "frame_box": frame_box,
+        "component_roles": roles,
+    }
     if verbose:
-        print(json.dumps({k: stats[k] for k in ("h_med", "stroke_width", "pitch_by_column", "word_gap_threshold_px",
-                                                 "gap_stats", "frames", "component_roles")}))
+        print(
+            json.dumps(
+                {
+                    k: stats[k]
+                    for k in (
+                        "h_med",
+                        "stroke_width",
+                        "pitch_by_column",
+                        "word_gap_threshold_px",
+                        "gap_stats",
+                        "frames",
+                        "component_roles",
+                    )
+                }
+            )
+        )
     comp_info = {c.id: {"bbox": c.bbox, "area": c.area, "role": c.role} for c in comps}
     return {"stats": stats, "lines": [asdict(l) for l in lines], "components": comp_info, "_labels": lab}
 
@@ -831,8 +900,9 @@ def draw_overlay(norm: np.ndarray, seg: dict, path: str, max_side: int = 2400):
                 d.rectangle(S(comps[mid]["bbox"]), outline=(0, 90, 255), width=1)
         x0, y0, x1, y1 = ln["bbox"]
         yc = ln["fit"][0] + ln["fit"][1] * x0
-        d.text((max(0, int(x0 * f) - int(44 * f) - 10), int(yc * f) - 12), str(ln["number"]), fill=(0, 140, 0),
-               font=font)
+        d.text(
+            (max(0, int(x0 * f) - int(44 * f) - 10), int(yc * f) - 12), str(ln["number"]), fill=(0, 140, 0), font=font
+        )
     im.save(path)
 
 
@@ -844,8 +914,14 @@ def run(item_dir: str, leaf: int, out_dir: str, verbose: bool = False) -> tuple[
     """Segment one page, write <stem>_seg.json and <stem>_overlay.png. Returns (seg, normalized page)."""
     norm, binary, angle, thr = load_and_prepare(item_dir, leaf)
     seg = segment_page(norm, binary, verbose=verbose)
-    seg["stats"].update({"item": os.path.basename(os.path.normpath(item_dir)), "leaf": leaf,
-                         "deskew_deg": round(angle, 2), "binarize_threshold": round(thr, 3)})
+    seg["stats"].update(
+        {
+            "item": os.path.basename(os.path.normpath(item_dir)),
+            "leaf": leaf,
+            "deskew_deg": round(angle, 2),
+            "binarize_threshold": round(thr, 3),
+        }
+    )
     os.makedirs(out_dir, exist_ok=True)
     stem = page_stem(item_dir, leaf)
     draw_overlay(norm, seg, os.path.join(out_dir, f"{stem}_overlay.png"))
@@ -872,8 +948,10 @@ def main():
     for l in seg["lines"]:
         if l["kind"] != "text":
             other[l["kind"]] = other.get(l["kind"], 0) + 1
-    print(f"{page_stem(a.item_dir, a.leaf)}: {len(text)} text lines, boxes {kinds}, other lines {other}, "
-          f"deskew {seg['stats']['deskew_deg']} deg")
+    print(
+        f"{page_stem(a.item_dir, a.leaf)}: {len(text)} text lines, boxes {kinds}, other lines {other}, "
+        f"deskew {seg['stats']['deskew_deg']} deg"
+    )
 
 
 if __name__ == "__main__":

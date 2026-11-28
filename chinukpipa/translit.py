@@ -6,6 +6,7 @@ e.g. ``latin_to_tokens("kamooks") == ["K", "A", "M", "OO", "K", "S"]``.
 The Latin->token rules are hypotheses about how Le Jeune's Roman spelling corresponds to his shorthand.
 They are being tested against his bilingual word lists (data/gt/).
 """
+
 from __future__ import annotations
 
 import functools
@@ -50,8 +51,9 @@ def normalize_latin(word: str) -> str:
     return w
 
 
-def latin_to_tokens(word: str, *, x_to_ks: bool = True, collapse_doubles: bool = True,
-                    w_alone: str = "OO") -> list[str]:
+def latin_to_tokens(
+    word: str, *, x_to_ks: bool = True, collapse_doubles: bool = True, w_alone: str = "OO"
+) -> list[str]:
     """Greedy longest-match conversion of one Le Jeune Roman-spelled word into pipa tokens.
 
     Multi-word input is split on whitespace/hyphens and joined with the word-space token "_".

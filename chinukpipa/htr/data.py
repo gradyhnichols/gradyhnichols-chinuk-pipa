@@ -1,4 +1,5 @@
 """Datasets for the Chinuk Pipa recognizer: synthetic renders and the real ground-truth word crops."""
+
 from __future__ import annotations
 
 import json
@@ -128,6 +129,7 @@ def rescaled_width(box_w, box_h, mult, height: int = 64, max_w: int = 640):
 def scale_jitter(rng: random.Random, spread: float) -> float:
     """Log-uniform multiplier in [1/(1+spread), 1+spread]."""
     import math
+
     return math.exp(rng.uniform(-math.log1p(spread), math.log1p(spread)))
 
 
@@ -137,8 +139,17 @@ class SynthDataset(Dataset):
     each sample by a random log-uniform factor in [1/(1+scale_aug), 1+scale_aug]. `exclude(tokens, latin)` drops
     samples, e.g. renderings of held-out test words."""
 
-    def __init__(self, dirs: list[str], v: list[str], limit: int | None = None, cache: bool = True,
-                 scale_aug: float = 0.0, seed: int = 0, exclude=None, u8: bool = False):
+    def __init__(
+        self,
+        dirs: list[str],
+        v: list[str],
+        limit: int | None = None,
+        cache: bool = True,
+        scale_aug: float = 0.0,
+        seed: int = 0,
+        exclude=None,
+        u8: bool = False,
+    ):
         self.dirs, self.cache, self.u8 = list(dirs), cache, u8
         self.items, self.excluded = [], 0
         loc, self._shapes, self._offsets = [], [], []
@@ -159,10 +170,10 @@ class SynthDataset(Dataset):
         if limit:
             self.items, loc = self.items[:limit], loc[:limit]
         self._loc = np.array(loc, dtype=np.int64).reshape(-1, 2)
-        self._flat = [None] * len(self.dirs)   # memory maps, opened on first use in each process
+        self._flat = [None] * len(self.dirs)  # memory maps, opened on first use in each process
         self.v, self.scale_aug, self.rng = v, scale_aug, random.Random(seed)
 
-    def __getstate__(self):   # DataLoader workers reopen the memory maps instead of receiving a copy of them
+    def __getstate__(self):  # DataLoader workers reopen the memory maps instead of receiving a copy of them
         st = dict(self.__dict__)
         st["_flat"] = [None] * len(self.dirs)
         return st
@@ -193,7 +204,7 @@ class SynthDataset(Dataset):
             self._flat[k] = np.load(_cache_paths(self.dirs[k])[0], mmap_mode="r")
         h, w = self._shapes[k][j]
         o = self._offsets[k][j]
-        return np.asarray(self._flat[k][o:o + h * w]).reshape(h, w)
+        return np.asarray(self._flat[k][o : o + h * w]).reshape(h, w)
 
     def get(self, i: int, scale: float | None = None, aug: bool | None = None):
         """Sample i; with scale_aug, rescaled by `scale` (drawn here when not given, e.g. by the batch sampler).
@@ -250,10 +261,21 @@ class RealDataset(Dataset):
     words of the 1892 and 1898 lists (5%) had their tokens among the training words, and 40 (8%) once the 1924
     rows were also trained on (counted by tests/test_split.py)."""
 
-    def __init__(self, jsonl, crops_dir: str, v: list[str], split: str | None = None,
-                 augment_p: float = 0.0, seed: int = 0, scales: dict[str, float] | None = None,
-                 scale_aug: float = 0.0, copies_in_test: bool = False, split_seed: str = "v0", u8: bool = False,
-                 keep_lookalikes: bool = False):
+    def __init__(
+        self,
+        jsonl,
+        crops_dir: str,
+        v: list[str],
+        split: str | None = None,
+        augment_p: float = 0.0,
+        seed: int = 0,
+        scales: dict[str, float] | None = None,
+        scale_aug: float = 0.0,
+        copies_in_test: bool = False,
+        split_seed: str = "v0",
+        u8: bool = False,
+        keep_lookalikes: bool = False,
+    ):
         self.v, self.augment_p, self.rng, self.scale_aug = v, augment_p, random.Random(seed), scale_aug
         self.u8 = u8
         scales = scales or {}
@@ -386,8 +408,17 @@ class BucketBatchSampler(Sampler):
     cuts them into batches and shuffles the batch order. Less padding means less wasted computation; the samples
     drawn are unchanged, only how they are grouped into batches."""
 
-    def __init__(self, weights, widths, batch_size: int, num_batches: int, pool: int = 64, seed: int = 0,
-                 scale_aug: float = 0.0, width_model=None):
+    def __init__(
+        self,
+        weights,
+        widths,
+        batch_size: int,
+        num_batches: int,
+        pool: int = 64,
+        seed: int = 0,
+        scale_aug: float = 0.0,
+        width_model=None,
+    ):
         """`widths`: each sample's width. With scale_aug > 0 the sampler also draws each sample's scale factor and
         passes it to the dataset as (index, factor); `width_model` (stored width, ink box width, ink box height,
         probability of being rescaled; see SynthDataset.width_model) then predicts the rescaled widths."""
@@ -414,7 +445,7 @@ class BucketBatchSampler(Sampler):
         while left > 0:
             nb = min(self.pool, left)
             idx = torch.multinomial(self.w, nb * self.bs, replacement=True, generator=g).numpy()
-            if self.scale_aug:   # draw each sample's rescaling here, so that it counts in the grouping
+            if self.scale_aug:  # draw each sample's rescaling here, so that it counts in the grouping
                 r = math.log1p(self.scale_aug)
                 m = np.exp((torch.rand(len(idx), generator=g, dtype=torch.float64).numpy() * 2 - 1) * r)
                 u = torch.rand(len(idx), generator=g, dtype=torch.float64).numpy()
@@ -433,7 +464,7 @@ def seed_worker(worker_id: int) -> None:
     """DataLoader worker_init_fn: give each worker's copy of the datasets its own random stream (otherwise every
     worker would repeat the same augmentation sequence)."""
     info = get_worker_info()
-    s = torch.initial_seed() % 2 ** 32       # differs per worker
+    s = torch.initial_seed() % 2**32  # differs per worker
     random.seed(s)
     np.random.seed(s)
     stack, seen = [info.dataset], set()

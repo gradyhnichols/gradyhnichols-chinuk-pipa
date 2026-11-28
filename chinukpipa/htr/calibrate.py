@@ -8,6 +8,7 @@ looked at.
 
     python -m chinukpipa.htr.calibrate MODEL --crops DIR [--out scales.json]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -37,8 +38,9 @@ def main():
     sources = {json.loads(line)["source"] for path in a.real for line in open(path, encoding="utf-8")}
     table = {}
     for mult in GRID:
-        ds = RealDataset(a.real, a.crops, v, split="train", scales={src: mult for src in sources},
-                         split_seed=a.split_seed)
+        ds = RealDataset(
+            a.real, a.crops, v, split="train", scales={src: mult for src in sources}, split_seed=a.split_seed
+        )
         for im, toks, _, _, src in ds.items:
             hyp = [v[k - 1] for k in greedy_decode(model(to_tensor(im)[None].to(device)))[0]]
             e = table.setdefault(src, {}).setdefault(mult, [0, 0])

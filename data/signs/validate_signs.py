@@ -18,6 +18,7 @@ Coverage checks (only with --nameslist / --keyboard; the inputs are not shipped 
                in the inventory except those listed in KEYBOARD_EXEMPT.
 Exit status 0 if all checks pass, 1 otherwise.
 """
+
 import argparse
 import os
 import re
@@ -29,13 +30,38 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CATEGORIES = {"consonant", "vowel", "diphthong", "diacritic", "punctuation", "numeral", "logogram", "abbreviation"}
 CONFIDENCE = {"high", "med", "low"}
 STATUS = ("VERIFIED", "COMPUTED", "INFERRED", "UNVERIFIED")
-SIGN_REQUIRED = ["id", "category", "unicode", "unicode_name", "chinook_value", "lejeune_latin", "stroke",
-                 "joining", "confusables", "sources", "confidence", "notes"]
-BRIEF_REQUIRED = ["id", "kind", "chinook", "expansion", "construction", "unicode", "label", "sources", "confidence", "notes"]
+SIGN_REQUIRED = [
+    "id",
+    "category",
+    "unicode",
+    "unicode_name",
+    "chinook_value",
+    "lejeune_latin",
+    "stroke",
+    "joining",
+    "confusables",
+    "sources",
+    "confidence",
+    "notes",
+]
+BRIEF_REQUIRED = [
+    "id",
+    "kind",
+    "chinook",
+    "expansion",
+    "construction",
+    "unicode",
+    "label",
+    "sources",
+    "confidence",
+    "notes",
+]
 CP_RE = re.compile(r"U\+[0-9A-F]{4,6}$")
 # Keyboard code points deliberately not in the inventory (both stated unused for Chinook by the keyboard help).
-KEYBOARD_EXEMPT = {0x1BC9D: "DUPLOYAN THICK LETTER SELECTOR (shade; 'not used in Chinook')",
-                   0x1BCA0: "SHORTHAND FORMAT LETTER OVERLAP ('not needed for Chinook')"}
+KEYBOARD_EXEMPT = {
+    0x1BC9D: "DUPLOYAN THICK LETTER SELECTOR (shade; 'not used in Chinook')",
+    0x1BCA0: "SHORTHAND FORMAT LETTER OVERLAP ('not needed for Chinook')",
+}
 
 
 def flat(x):
@@ -152,14 +178,21 @@ def main():
     bd = yaml.safe_load(open(a.brief, encoding="utf-8"))
     signs, items = check_structure(sd, bd, err)
     from collections import Counter
+
     cat = Counter(s["category"] for s in signs)
     have = set()
     for s in signs:
         have.update(cps_of(s.get("unicode")))
         have.update(cps_of(s.get("unicode_variants")))
-    print("signs: %d (%s); with a code point: %d; brief-form items: %d"
-          % (len(signs), ", ".join("%s %d" % kv for kv in sorted(cat.items(), key=lambda kv: -kv[1])),
-             sum(1 for s in signs if s.get("unicode")), len(items)))
+    print(
+        "signs: %d (%s); with a code point: %d; brief-form items: %d"
+        % (
+            len(signs),
+            ", ".join("%s %d" % kv for kv in sorted(cat.items(), key=lambda kv: -kv[1])),
+            sum(1 for s in signs if s.get("unicode")),
+            len(items),
+        )
+    )
     if a.nameslist:
         nl = parse_nameslist(a.nameslist)
         chinook = sorted(cp for cp, v in nl.items() if any("Chinook" in n for n in v["notes"]))
@@ -174,8 +207,10 @@ def main():
         kb = keyboard_cps(a.keyboard)
         miss = sorted(cp for cp in kb if cp not in have and cp not in KEYBOARD_EXEMPT)
         exempt = sorted(cp for cp in kb if cp in KEYBOARD_EXEMPT and cp not in have)
-        print("keyboard Duployan code points: %d, missing: %s, exempt: %s"
-              % (len(kb), [hex(c) for c in miss], [hex(c) for c in exempt]))
+        print(
+            "keyboard Duployan code points: %d, missing: %s, exempt: %s"
+            % (len(kb), [hex(c) for c in miss], [hex(c) for c in exempt])
+        )
         if miss:
             err("keyboard code points missing from inventory")
     for e in errors:

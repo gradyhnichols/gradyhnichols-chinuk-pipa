@@ -8,6 +8,7 @@ segments the word) and the class of the letters on either side: V = vowel letter
 (`sub`) that token. With --token/--latin it prints only that token and adds a vowel-adjacent / not summary.
 Words are counted once per run in which they were held out.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,7 +36,7 @@ def token_sources(word: str):
                 if w.startswith(lat, i):
                     break
             else:
-                lat, tok = w[i], "OO"          # lone w, as in latin_to_tokens
+                lat, tok = w[i], "OO"  # lone w, as in latin_to_tokens
             toks.append((tok, lat, w[i - 1] if i else "^", w[i + len(lat)] if i + len(lat) < len(w) else "$"))
             i += len(lat)
         dedup = []
@@ -85,10 +86,14 @@ def main():
     print("token latin context    n  del  sub  err%  words")
     for k in keys:
         n, d, s, ws = stats[k]
-        print(f"{k[0]:>5} {k[1]:>5} {k[2]:7} {n:4d} {d:4d} {s:4d} {100 * (d + s) / n:5.0f}  {', '.join(sorted(ws)[:6])}")
+        print(
+            f"{k[0]:>5} {k[1]:>5} {k[2]:7} {n:4d} {d:4d} {s:4d} {100 * (d + s) / n:5.0f}  {', '.join(sorted(ws)[:6])}"
+        )
     if a.token:
-        groups = {"vowel on at least one side": [k for k in keys if "V" in k[2]],
-                  "no vowel on either side": [k for k in keys if "V" not in k[2]]}
+        groups = {
+            "vowel on at least one side": [k for k in keys if "V" in k[2]],
+            "no vowel on either side": [k for k in keys if "V" not in k[2]],
+        }
         for name, ks in groups.items():
             n = sum(stats[k][0] for k in ks)
             e = sum(stats[k][1] + stats[k][2] for k in ks)

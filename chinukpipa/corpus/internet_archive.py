@@ -52,7 +52,17 @@ KINDS = {
 
 def search(session: PoliteSession, query: str, *, rows: int = 200) -> list[dict]:
     """Run an ``advancedsearch`` query; returns the matching docs."""
-    fields = ["identifier", "title", "creator", "year", "language", "collection", "imagecount", "publisher", "mediatype"]
+    fields = [
+        "identifier",
+        "title",
+        "creator",
+        "year",
+        "language",
+        "collection",
+        "imagecount",
+        "publisher",
+        "mediatype",
+    ]
     params = [("q", query)] + [("fl[]", f) for f in fields] + [("rows", str(rows)), ("output", "json")]
     url = f"{API}/advancedsearch.php?" + urllib.parse.urlencode(params)
     return session.get(url).json()["response"]["docs"]
@@ -156,7 +166,9 @@ def download_item(session: PoliteSession, identifier: str, dest: Path, kinds: Se
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="python -m chinukpipa.corpus.internet_archive", description=__doc__.split("\n\n")[0])
+    p = argparse.ArgumentParser(
+        prog="python -m chinukpipa.corpus.internet_archive", description=__doc__.split("\n\n")[0]
+    )
     p.add_argument("-v", "--verbose", action="store_true")
     p.add_argument("--min-interval", type=float, default=1.0)
     p.add_argument("--contact", help="contact address for the User-Agent (or $CHINUKPIPA_CONTACT)")

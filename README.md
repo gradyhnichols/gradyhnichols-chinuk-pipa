@@ -44,7 +44,8 @@ python -m chinukpipa.translit          # prints a few example words as tokens an
 
 ```python
 from chinukpipa.translit import latin_to_tokens, tokens_to_unicode
-latin_to_tokens("kamooks")             # ['K', 'A', 'M', 'OO', 'K', 'S']
+
+latin_to_tokens("kamooks")  # ['K', 'A', 'M', 'OO', 'K', 'S']
 ```
 
 To display Duployan text you need a font that supports it, such as Noto Sans Duployan, or David Corbett's

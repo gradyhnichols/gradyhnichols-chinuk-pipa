@@ -13,6 +13,7 @@ Writes a TSV with the columns headword, best_conf, tokens, source:
 
 Use the result as `--lexicon` of `python -m chinukpipa.text.readcrops` and `remerge`.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -66,14 +67,28 @@ def build(lexicon: str, gt: list[str], sources: set[str], out: str) -> tuple[int
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--lexicon", default=str(REPO / "data" / "lexicon" / "lexicon_merged.tsv"),
-                    help="merged word list TSV (default: %(default)s)")
-    ap.add_argument("--gt", nargs="+", metavar="JSONL",
-                    default=[str(REPO / "data" / "gt" / "vocab_annotations.jsonl"),
-                             str(REPO / "data" / "gt" / "copy_annotations.jsonl")],
-                    help="ground-truth annotation files (default: the two files in data/gt/)")
-    ap.add_argument("--sources", nargs="+", required=True, metavar="ID",
-                    help="ground-truth sources whose words are added, e.g. LJ1892 LJ1898")
+    ap.add_argument(
+        "--lexicon",
+        default=str(REPO / "data" / "lexicon" / "lexicon_merged.tsv"),
+        help="merged word list TSV (default: %(default)s)",
+    )
+    ap.add_argument(
+        "--gt",
+        nargs="+",
+        metavar="JSONL",
+        default=[
+            str(REPO / "data" / "gt" / "vocab_annotations.jsonl"),
+            str(REPO / "data" / "gt" / "copy_annotations.jsonl"),
+        ],
+        help="ground-truth annotation files (default: the two files in data/gt/)",
+    )
+    ap.add_argument(
+        "--sources",
+        nargs="+",
+        required=True,
+        metavar="ID",
+        help="ground-truth sources whose words are added, e.g. LJ1892 LJ1898",
+    )
     ap.add_argument("--out", required=True, help="output TSV")
     a = ap.parse_args()
     n_base, n_extra = build(a.lexicon, a.gt, set(a.sources), a.out)
