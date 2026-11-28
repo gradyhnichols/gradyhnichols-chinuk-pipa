@@ -34,8 +34,11 @@ a test word could reach training as a real image under its other spelling: on sp
 while two images of `Iaka` were training words. Synthetic renderings were already
 filtered by tokens; real training words were not. Over splits `v0` … `v4`, 23 of the 472 test words of the 1892
 and 1898 lists (5%) had their tokens among the real training words, and 40 (8%) in the runs that also trained on
-the 1924 rows (`tests/test_split.py` counts them). Every number below was made before the fix and is somewhat
-optimistic for those words. Since v0.4.1 the training side drops these rows (34 rows over the five splits without
+the 1924 rows (`tests/test_split.py` counts them). Every number below was made before the fix. From the
+published per-word files, the look-alike words were read better than the rest (word-list first choice 70-83%
+against 68-72%, depending on the configuration), but they are few, so leaving them out moves the first-choice
+means by 0 to 1.1 points (COMPUTED from `results/cv_rules_v2/`; a model retrained without them may differ a
+little on the other words too). That is within the noise of these test sets. Since v0.4.1 the training side drops these rows (34 rows over the five splits without
 the 1924 rows, 89 with them; `train.py` prints the count); the test sets are unchanged, so new runs compare
 item by item with the old ones. `--keep-lookalikes` is not offered: to reproduce an old run, check out v0.4.0.
 
@@ -140,4 +143,5 @@ python -m chinukpipa.htr.train --synth "synth*/part*" --crops gt_crops --out run
     --real-scales LJ1892=0.5,LJ1898=1.0,LJ1924=0.63 --scale-aug 0.3 --real-train-weight 0.4 \
     --bs 64 --lr 2e-3 --epochs 15 --amp --workers 2 --bucket 64      # --all-real: train on every real word
 python -m chinukpipa.htr.bench <the same train arguments>    # where the training time goes
+python -m chinukpipa.htr.paired results/cv_rules_v2/base_v0.json runs/x/eval.json   # same items, exact McNemar
 ```
