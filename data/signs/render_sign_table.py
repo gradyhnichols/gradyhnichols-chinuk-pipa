@@ -82,7 +82,7 @@ def main():
         else:
             skipped.append(s["id"])
         for k, v in enumerate(s.get("unicode_variants") or [], 1):
-            cells[s["category"]].append((s["id"] + "/v%d" % k, to_str([v]), v.replace("U+", "")[:30]))
+            cells[s["category"]].append((f"{s['id']}/v{k}", to_str([v]), v.replace("U+", "")[:30]))
 
     W, H = 190, 200
     cols = a.cols
@@ -91,22 +91,18 @@ def main():
     nsec = sum(1 for v in cells.values() if v)
     img = Image.new("RGB", (cols * W + 2 * pad, rows_total * H + nsec * 40 + 70), "white")
     d = ImageDraw.Draw(img)
+    skipped_list = ", ".join(skipped)[:140] + ("..." if len(", ".join(skipped)) > 140 else "")
     d.text(
         (pad, 10),
-        "chinuk-pipa sign inventory: Rawnd Musmus Duployan via Pillow+Raqm (common scale %dpx; id above, code points below)"
-        % a.size,
+        f"chinuk-pipa sign inventory: Rawnd Musmus Duployan via Pillow+Raqm (common scale {a.size}px; "
+        "id above, code points below)",
         fill="black",
         font=lab,
     )
     d.text(
         (pad, 34),
-        "%d signs, %d with a code point (variants shown as id/vN); %d without a code point are not drawn: %s"
-        % (
-            len(data["signs"]),
-            len(data["signs"]) - len(skipped),
-            len(skipped),
-            ", ".join(skipped)[:140] + ("..." if len(", ".join(skipped)) > 140 else ""),
-        ),
+        f"{len(data['signs'])} signs, {len(data['signs']) - len(skipped)} with a code point "
+        f"(variants shown as id/vN); {len(skipped)} without a code point are not drawn: {skipped_list}",
         fill="#444",
         font=cap,
     )
@@ -116,7 +112,7 @@ def main():
         if not items:
             continue
         d.rectangle((pad, y, img.width - pad, y + 28), fill="#e8eef7")
-        d.text((pad + 6, y + 3), "%s (%d)" % (cat.upper(), len(items)), fill="#123", font=hdr)
+        d.text((pad + 6, y + 3), f"{cat.upper()} ({len(items)})", fill="#123", font=hdr)
         y += 36
         for n, (i, s, cp) in enumerate(items):
             r, c = divmod(n, cols)

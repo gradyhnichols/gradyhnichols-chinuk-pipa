@@ -14,6 +14,7 @@ import os
 import random
 import sys
 from pathlib import Path
+from typing import ClassVar
 
 import numpy as np
 import pytest
@@ -768,7 +769,7 @@ class _FakeEnsemble:
 
     N = 100
     word = 12.0
-    calls: list = []
+    calls: ClassVar[list] = []
 
     def __init__(self, models, lexicon, device, extra_lexicons=()):
         _FakeEnsemble.calls = []

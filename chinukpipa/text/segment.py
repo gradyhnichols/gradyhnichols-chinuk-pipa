@@ -755,7 +755,7 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
     # --- marks to lines
     for m in [c for c in text if is_mark(c) and c.role == "text"]:
         best, bd = None, None
-        for k, (ci, fit, g, pitch) in enumerate(lines_raw):
+        for k, (ci, fit, _g, _pitch) in enumerate(lines_raw):
             cx0, cx1 = columns[ci]
             if not (cx0 <= m.cx < cx1):
                 continue
@@ -769,7 +769,7 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
     # --- word-gap threshold from all text lines of the page
     pts = {c.id: boundary_points(lab, c) for ln in lines_raw for c in ln[2]}
     all_gaps = []
-    for ci, fit, g, pitch in lines_raw:
+    for _ci, _fit, g, _pitch in lines_raw:
         body = [c for c in g if not is_mark(c)]
         if len(body) >= 2:
             all_gaps += chain_gaps(body, pts)
@@ -777,7 +777,7 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
     # --- build lines and words; separators become their own lines
     cmap = {c.id: c for c in comps}
     lines: list[Line] = []
-    for ci, fit, g, pitch in lines_raw:
+    for ci, fit, g, _pitch in lines_raw:
         words = build_words(g, is_mark, thr, h_med, pts, lab, max(4, int(0.5 * sw * sw)))
         allb = [w.bbox for w in words] + [cmap[i].bbox for w in words for i in w.outside_marks]
         lines.append(Line(0, ci, "text", union(allb), [round(fit[0], 2), round(fit[1], 5)], words))

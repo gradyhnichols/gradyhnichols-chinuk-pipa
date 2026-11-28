@@ -184,14 +184,10 @@ def main():
     for s in signs:
         have.update(cps_of(s.get("unicode")))
         have.update(cps_of(s.get("unicode_variants")))
+    by_cat = ", ".join(f"{k} {n}" for k, n in sorted(cat.items(), key=lambda kv: -kv[1]))
     print(
-        "signs: %d (%s); with a code point: %d; brief-form items: %d"
-        % (
-            len(signs),
-            ", ".join("%s %d" % kv for kv in sorted(cat.items(), key=lambda kv: -kv[1])),
-            sum(1 for s in signs if s.get("unicode")),
-            len(items),
-        )
+        f"signs: {len(signs)} ({by_cat}); with a code point: {sum(1 for s in signs if s.get('unicode'))}; "
+        f"brief-form items: {len(items)}"
     )
     if a.nameslist:
         nl = parse_nameslist(a.nameslist)
@@ -199,8 +195,8 @@ def main():
         salish = sorted(cp for cp, v in nl.items() if any("Salishan" in n for n in v["notes"]))
         mc = [cp for cp in chinook if cp not in have]
         ms = [cp for cp in salish if cp not in have]
-        print("NamesList 'Chinook' code points: %d, missing: %s" % (len(chinook), [hex(c) for c in mc]))
-        print("NamesList 'Salishan' code points: %d, missing: %s" % (len(salish), [hex(c) for c in ms]))
+        print(f"NamesList 'Chinook' code points: {len(chinook)}, missing: {[hex(c) for c in mc]}")
+        print(f"NamesList 'Salishan' code points: {len(salish)}, missing: {[hex(c) for c in ms]}")
         if mc or ms:
             err("NamesList code points missing from inventory")
     if a.keyboard:
@@ -208,14 +204,14 @@ def main():
         miss = sorted(cp for cp in kb if cp not in have and cp not in KEYBOARD_EXEMPT)
         exempt = sorted(cp for cp in kb if cp in KEYBOARD_EXEMPT and cp not in have)
         print(
-            "keyboard Duployan code points: %d, missing: %s, exempt: %s"
-            % (len(kb), [hex(c) for c in miss], [hex(c) for c in exempt])
+            f"keyboard Duployan code points: {len(kb)}, missing: {[hex(c) for c in miss]}, "
+            f"exempt: {[hex(c) for c in exempt]}"
         )
         if miss:
             err("keyboard code points missing from inventory")
     for e in errors:
         print("ERROR:", e)
-    print("FAIL (%d errors)" % len(errors) if errors else "OK")
+    print(f"FAIL ({len(errors)} errors)" if errors else "OK")
     return 1 if errors else 0
 
 

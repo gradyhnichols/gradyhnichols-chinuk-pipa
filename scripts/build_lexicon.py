@@ -768,7 +768,7 @@ def parse_gibbs_like(
             continue
         starts.append((i, m, pos, pt.cur))
     out: list[Rec] = []
-    for idx, (i, m, pos, page) in enumerate(starts):
+    for idx, (i, _m, _pos, page) in enumerate(starts):
         j = starts[idx + 1][0] if idx + 1 < len(starts) else e
         body_lines = []
         for k in range(i, j):
@@ -1535,9 +1535,14 @@ def _rud_gloss(rest: str) -> str:
     segs = [squash(x).strip(" .;:!?'\"-_") for x in re.split(r"[,;]", fix_quotes(rest))]
     for g in reversed(segs):
         letters = re.sub(r"[^A-Za-z]", "", g)
-        if len(letters) >= 3 and re.search(r"[aeiouy]", letters.lower()) and _RUD_GLOSS.match(g):
-            if len(g.split()) <= 4 and not re.search(r"[A-Z].*[A-Z]", g[1:]):
-                return g
+        if (
+            len(letters) >= 3
+            and re.search(r"[aeiouy]", letters.lower())
+            and _RUD_GLOSS.match(g)
+            and len(g.split()) <= 4
+            and not re.search(r"[A-Z].*[A-Z]", g[1:])
+        ):
+            return g
     return ""
 
 
