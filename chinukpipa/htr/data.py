@@ -338,7 +338,7 @@ class RealDataset(Dataset):
 def collate(batch, pad_to: int = 4):
     """Pad a batch to a common width (a multiple of `pad_to`, itself a multiple of 4: the model reads one column
     per 4 pixels). A coarser `pad_to` gives the GPU fewer distinct shapes, at the cost of some extra padding."""
-    xs, ys, txt = zip(*batch)
+    xs, ys, txt = zip(*batch, strict=True)
     W = max(x.shape[-1] for x in xs)
     W = (W + pad_to - 1) // pad_to * pad_to
     X = torch.zeros(len(xs), 1, HEIGHT, W, dtype=xs[0].dtype)
@@ -357,7 +357,7 @@ class MixDataset(Dataset):
     def __init__(self, parts):
         self.datasets = [d for d, _ in parts]
         self.indices = [None if ix is None else np.asarray(ix, dtype=np.int64) for _, ix in parts]
-        sizes = [len(d) if ix is None else len(ix) for d, ix in zip(self.datasets, self.indices)]
+        sizes = [len(d) if ix is None else len(ix) for d, ix in zip(self.datasets, self.indices, strict=True)]
         self.cum = np.cumsum([0, *sizes])
 
     def __len__(self):
@@ -374,7 +374,7 @@ class MixDataset(Dataset):
 
     def widths(self) -> np.ndarray | None:
         out = []
-        for d, ix in zip(self.datasets, self.indices):
+        for d, ix in zip(self.datasets, self.indices, strict=True):
             w = dataset_widths(d)
             if w is None:
                 return None
@@ -383,12 +383,12 @@ class MixDataset(Dataset):
 
     def width_model(self):
         cols = []
-        for d, ix in zip(self.datasets, self.indices):
+        for d, ix in zip(self.datasets, self.indices, strict=True):
             m = d.width_model() if hasattr(d, "width_model") else None
             if m is None:
                 return None
             cols.append([c if ix is None else c[ix] for c in m])
-        return tuple(np.concatenate(c) for c in zip(*cols))
+        return tuple(np.concatenate(c) for c in zip(*cols, strict=True))
 
 
 def dataset_widths(ds) -> np.ndarray | None:

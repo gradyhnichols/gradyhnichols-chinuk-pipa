@@ -109,7 +109,7 @@ class Renderer:
         s = size / self.upem
         x = y = 0.0
         glyphs = []  # one list of contours per glyph
-        for info, pos in zip(infos, poss):
+        for info, pos in zip(infos, poss, strict=True):
             ox, oy = x + pos.x_offset, y + pos.y_offset
             contours = self._outline(self.names[info.codepoint])
             if jitter > 0:

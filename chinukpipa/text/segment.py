@@ -437,12 +437,12 @@ def assign_lines(body: list[Comp], centres: list[float], iters: int = 3):
         if not fits:
             return []
         groups = [g for g in groups if g]
-        slopes = [f[1] for f, g in zip(fits, groups) if len(g) >= 4]
+        slopes = [f[1] for f, g in zip(fits, groups, strict=True) if len(g) >= 4]
         if slopes:
             b = float(np.median(slopes))
             fits = [[float(np.average([c.cy - b * c.cx for c in g], weights=[c.area for c in g])), b] for g in groups]
     groups = assign(fits)
-    return [(f, g) for f, g in zip(fits, groups) if g]
+    return [(f, g) for f, g in zip(fits, groups, strict=True) if g]
 
 
 # --------------------------------------------------------------------------------------------------- words
@@ -554,7 +554,7 @@ def split_chain(cs: list[Comp], thr: float, pts: dict) -> list[tuple[list[Comp],
             gap_before.append(d)
         cur.append(j)
     groups.append(cur)
-    return [([cs[i] for i in g], gb) for g, gb in zip(groups, gap_before)]
+    return [([cs[i] for i in g], gb) for g, gb in zip(groups, gap_before, strict=True)]
 
 
 def has_hole(lab: np.ndarray, c: Comp, min_hole: int = 4) -> bool:

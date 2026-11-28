@@ -1349,7 +1349,7 @@ def parse_practical1886(ctx: Ctx) -> list[Rec]:
         "one hundred",
     ]
     if len(num_items) == len(num_gloss):
-        for it, eng in zip(num_items, num_gloss):
+        for it, eng in zip(num_items, num_gloss, strict=False):
             txt = " ".join(it)
             txt = re.sub(r"(?<=\w)-\s+", "", txt)
             m = re.match(r"^[|i]?\s*[A-Za-z0-9]{2,9}(?: hundred)?,\s*(.+)$", txt)
@@ -1767,7 +1767,7 @@ def parse_long1909(lines: list[str]) -> list[Rec]:
                 skipped += len(pending)
                 pending = []
             continue
-        for ht, gt in zip(pending, g):
+        for ht, gt in zip(pending, g, strict=False):
             m = _LONG_HEAD.match(ht)
             if not m:
                 continue

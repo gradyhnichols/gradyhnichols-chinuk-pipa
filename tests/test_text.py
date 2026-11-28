@@ -60,7 +60,7 @@ def test_batched_reading_equals_reading_each_word_alone():
         for i, a in enumerate(arrs):
             x = torch.from_numpy(255 - a.astype(np.float32)).div(255.0)[None, None]
             assert int(T[i]) == widths[i] // 4
-            for m, lp in zip(models, outs):
+            for m, lp in zip(models, outs, strict=True):
                 alone = m(x)[:, 0]  # (T, C): the model's own forward pass
                 assert alone.shape[0] == int(T[i])
                 assert torch.allclose(lp[: int(T[i]), i], alone, atol=1e-4)
@@ -68,7 +68,7 @@ def test_batched_reading_equals_reading_each_word_alone():
         sub = [arrs[9], arrs[2], arrs[5]]
         outs2, T2 = ens.logps(sub)
         for j, i in enumerate((9, 2, 5)):
-            for lp, lp2 in zip(outs, outs2):
+            for lp, lp2 in zip(outs, outs2, strict=True):
                 assert torch.allclose(lp[: int(T[i]), i], lp2[: int(T2[j]), j], atol=1e-4)
         # the same holds for the confidence scores
         conf, conf_nb = ens.confidence(outs, T)
@@ -132,7 +132,7 @@ def _fake_crops():
             "bbox": [10 * ix, 5 * ln, 10 * ix + w, 5 * ln + h],
             "pixels": rng.integers(0, 256, (h, w)).astype(np.uint8),
         }
-        for (ln, ix), (h, w) in zip([(1, 1), (1, 2), (3, 1)], shapes)
+        for (ln, ix), (h, w) in zip([(1, 1), (1, 2), (3, 1)], shapes, strict=True)
     ]
 
 
@@ -148,7 +148,7 @@ def test_segcrops_file_round_trips_through_readcrops(tmp_path):
     assert set(np.load(path).files) == {"flat", "shapes", "boxes", "line", "index"}
     arrs, boxes, line, index = load_npz(path)
     assert len(arrs) == len(crops)
-    for c, a in zip(crops, arrs):
+    for c, a in zip(crops, arrs, strict=True):
         assert a.dtype == np.uint8 and np.array_equal(a, c["pixels"])
     assert boxes.tolist() == [c["bbox"] for c in crops]
     assert line.tolist() == [1, 1, 3] and index.tolist() == [1, 2, 1]
@@ -212,7 +212,7 @@ def test_word_crops_of_stage_a_and_read_page_are_the_same_cut():
     b = read_page.word_crops(seg, norm, labels)
     assert [(c["line"], c["index"], c["bbox"]) for c in a] == [(2, 1, [50, 30, 80, 60]), (2, 3, [84, 45, 100, 70])]
     assert [(c["line"], c["index"], c["bbox"]) for c in b] == [(c["line"], c["index"], c["bbox"]) for c in a]
-    for ca, cb in zip(a, b):
+    for ca, cb in zip(a, b, strict=True):
         assert np.array_equal(ca["pixels"], np.asarray(cb["image"]))
     # the first crop is cut at x 45..85, y 25..65. The page here is never fully white, so a pixel of 255 can only
     # come from the whitening: the word's stroke and mark and 3 px around the stroke are kept, the rest is white

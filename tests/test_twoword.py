@@ -644,7 +644,7 @@ def test_readcrops_options_reach_the_ensemble_and_the_files(tmp_path, monkeypatc
         scores = [e["score"] for e in w["top5"] if e["score"] is not None]
         assert scores == sorted(scores)
     # the rest of the reading does not depend on the options
-    for a, b in zip(plain["words"], pair["words"]):
+    for a, b in zip(plain["words"], pair["words"], strict=True):
         for key in (
             "line",
             "index",

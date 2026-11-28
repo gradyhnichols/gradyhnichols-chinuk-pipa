@@ -26,7 +26,7 @@ def main():
     os.makedirs(a.out_dir, exist_ok=True)
     o = 0
     by_line = {}
-    for (h, w), ln, ix in zip(shapes, line, index):
+    for (h, w), ln, ix in zip(shapes, line, index, strict=True):
         n = int(h) * int(w)
         arr = flat[o : o + n].reshape(int(h), int(w))
         o += n

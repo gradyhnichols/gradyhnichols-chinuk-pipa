@@ -64,7 +64,7 @@ def evaluate(model, loader, v, device, keep=0):
     samples = []
     for X, _targets, _lengths, _widths, txt in loader:
         hyp = greedy_decode(model(as_float(X.to(device))))
-        for h, ref in zip(hyp, txt):
+        for h, ref in zip(hyp, txt, strict=True):
             r = ref.split()
             hs = [v[k - 1] for k in h]
             errs += edit_distance(hs, r)

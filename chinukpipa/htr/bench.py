@@ -64,7 +64,7 @@ class GpuSampler:
         rows = rows[2:] or rows  # skip the first samples (start-up)
         if not rows:
             return {}
-        mean = [sum(c) / len(rows) for c in zip(*rows)]
+        mean = [sum(c) / len(rows) for c in zip(*rows, strict=True)]
         return {
             "gpu_util": round(mean[0], 1),
             "gpu_watts": round(mean[1], 1),

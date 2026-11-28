@@ -45,10 +45,10 @@ def compose(items, pad):
     ox = [max(0, b[0] - pad) for b, _ in items]
     oy = [max(0, b[1] - pad) for b, _ in items]
     x0, y0 = min(ox), min(oy)
-    x1 = max(o + p.shape[1] for o, (_, p) in zip(ox, items))
-    y1 = max(o + p.shape[0] for o, (_, p) in zip(oy, items))
+    x1 = max(o + p.shape[1] for o, (_, p) in zip(ox, items, strict=True))
+    y1 = max(o + p.shape[0] for o, (_, p) in zip(oy, items, strict=True))
     canvas = np.full((y1 - y0, x1 - x0), 255, np.uint8)
-    for (_b, p), a, c in zip(items, ox, oy):
+    for (_b, p), a, c in zip(items, ox, oy, strict=True):
         sub = canvas[c - y0 : c - y0 + p.shape[0], a - x0 : a - x0 + p.shape[1]]
         np.minimum(sub, p, out=sub)
     return canvas
@@ -110,7 +110,7 @@ def main():
             sys.exit(f"{rp}: a word has no best_word_score; read stage B again with this version")
         seg = read_json(os.path.join(a.pages, f"{stem}_seg.json"))
         arrs, boxes, line, index = rc.load_npz(os.path.join(a.pages, f"{stem}_words.npz"))
-        crop = {(int(l), int(i)): (list(map(int, b)), p) for p, b, l, i in zip(arrs, boxes, line, index)}
+        crop = {(int(l), int(i)): (list(map(int, b)), p) for p, b, l, i in zip(arrs, boxes, line, index, strict=True)}
         reading = {(w["line"], w["index"]): w for w in rd["words"]}
         pad = max(4, int(round(0.12 * seg["stats"]["h_med"])))
         gmax = (seg["stats"].get("gap_stats") or {}).get("mode_large_px") or 2.2 * seg["stats"]["word_gap_threshold_px"]

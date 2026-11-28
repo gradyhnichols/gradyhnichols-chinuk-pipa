@@ -334,7 +334,7 @@ class Ensemble:
         for i in range(len(arrs)):
             f0 = [self.v[j - 1] for j in frees[i][0]]
             top = []
-            for s, j in zip(vals[i], order[i]):
+            for s, j in zip(vals[i], order[i], strict=True):
                 key = self.keys[j]
                 ok = math.isfinite(s)
                 top.append(
@@ -409,7 +409,7 @@ class Ensemble:
             seqs += [[*a, space, *b], a + b]
         loss = self._mean_ctc(outs, i, Ti, seqs).view(-1, 2).min(1).values
         loss = torch.where(torch.isfinite(loss), loss, torch.full_like(loss, float("inf"))).tolist()
-        return [(ia, ib, x) for (ia, ib, _), x in zip(props, loss)]
+        return [(ia, ib, x) for (ia, ib, _), x in zip(props, loss, strict=True)]
 
     def _merged_top(self, vals, order, pairs, penalty: float, logz: float, k: int) -> list[dict]:
         """The k best readings of one word, list words and pairs together, as `top5` entries (see read_batch).
@@ -425,9 +425,9 @@ class Ensemble:
         def r3(x: float) -> float:
             return round(x, 3) if math.isfinite(x) else x
 
-        raw_word = dict(zip(order, vals))
+        raw_word = dict(zip(order, vals, strict=True))
         raw_pair = {(ia, ib): x for ia, ib, x in pairs}
-        singles = [(r3(v), j) for v, j in zip(vals, order)]
+        singles = [(r3(v), j) for v, j in zip(vals, order, strict=True)]
         top = []
         for kind, ja, jb, loss, score in twoword.merge_ranked(
             singles, [(ia, ib, r3(x)) for ia, ib, x in pairs], penalty, k
@@ -611,7 +611,7 @@ def main():
                     dmax = 0.0
                     for i, x in enumerate(arrs[:k]):  # reference: the model's own forward on the word alone
                         xt = torch.from_numpy(255 - x.astype(np.float32)).div(255.0)[None, None].to(ens.dev)
-                        for m, lp in zip(ens.models, outs):
+                        for m, lp in zip(ens.models, outs, strict=True):
                             ref = m(xt)[:, 0]
                             if ref.shape[0] != int(T[i]):
                                 dmax = float("inf")
@@ -620,7 +620,7 @@ def main():
                 print(json.dumps({"selftest_words": k, "max_logp_diff_vs_alone": dmax}), flush=True)
                 a.selftest = False
             for ix in batches_by_width(arrs, a.batch, a.batch * 320):
-                for i, r in zip(ix, ens.read_batch([arrs[i] for i in ix], pair_penalty=a.pair_penalty)):
+                for i, r in zip(ix, ens.read_batch([arrs[i] for i in ix], pair_penalty=a.pair_penalty), strict=True):
                     rows[i] = r
             words = []
             for i, r in enumerate(rows):

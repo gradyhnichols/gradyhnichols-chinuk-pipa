@@ -226,7 +226,7 @@ def review_sheets(
     col_x = [0, 90, 90 + crop_w + 10, 90 + crop_w + 330]
     width = col_x[3] + 520
     for s in range(0, len(rows), per_sheet):
-        chunk = list(zip(rows, crops))[s : s + per_sheet]
+        chunk = list(zip(rows, crops, strict=False))[s : s + per_sheet]
         H = 34 + len(chunk) * (crop_h + 8)
         sheet = Image.new("RGB", (width, H), "white")
         d = ImageDraw.Draw(sheet)
