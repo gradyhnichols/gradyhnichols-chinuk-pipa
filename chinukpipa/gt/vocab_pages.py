@@ -4,12 +4,14 @@ Works on pages like Chinook and Shorthand Rudiments (1898) pp. 7-10: one or two 
 vertical (double) rule, left-aligned Roman words, a shorthand outline, then a left-aligned English gloss.
 All boxes are returned in the page's full-resolution pixel coordinates as [x0, y0, x1, y1].
 """
+
 from __future__ import annotations
 
 import io
+import itertools
 import os
 import tarfile
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 
 import numpy as np
 from PIL import Image
@@ -22,7 +24,10 @@ def load_ia_page(item_dir: str, page_index: int) -> Image.Image:
     tp = os.path.join(item_dir, f"{item}_orig_jp2.tar")
     with tarfile.open(tp) as t:
         names = sorted(m.name for m in t.getmembers() if m.name.lower().endswith(".jp2"))
-        im = Image.open(io.BytesIO(t.extractfile(names[page_index]).read()))
+        member = t.extractfile(names[page_index])
+        if member is None:
+            raise ValueError(f"{names[page_index]} in {tp} is not a regular file")
+        im = Image.open(io.BytesIO(member.read()))
         im.load()
     return im.convert("L")
 
@@ -65,13 +70,13 @@ def text_rows(sub: np.ndarray, *, min_row_h: int = 25, smooth: int = 15, min_pit
         peak = np.percentile(seg, 90)
         i = min_pitch // 2
         while i < len(seg) - min_pitch // 2:
-            win = seg[i - min_pitch // 2: i + min_pitch // 2]
+            win = seg[i - min_pitch // 2 : i + min_pitch // 2]
             if seg[i] == win.min() and seg[i] < 0.35 * peak and i + y0 - cuts[-1] >= min_pitch * 0.7:
                 cuts.append(y0 + i)
                 i += min_pitch // 2
             i += 1
         cuts.append(y1)
-        bands += [(a, b) for a, b in zip(cuts, cuts[1:]) if b - a >= min_row_h]
+        bands += [(a, b) for a, b in itertools.pairwise(cuts) if b - a >= min_row_h]
     return bands
 
 
@@ -98,9 +103,9 @@ def text_columns(b: np.ndarray, min_rule_frac: float = 0.25):
     opened = ndi.binary_opening(closed, structure=np.ones((int(min_rule_frac * h), 1)))
     rules = _runs(opened.any(0), min_len=1, max_gap=25)
     # treat the far edges as rules too
-    cuts = [(0, 0)] + rules + [(w, w)]
+    cuts = [(0, 0), *rules, (w, w)]
     cols = []
-    for (a0, a1), (b0, b1) in zip(cuts, cuts[1:]):
+    for (_a0, a1), (b0, _b1) in itertools.pairwise(cuts):
         if b0 - a1 > 0.2 * w:
             cols.append((a1, b0))
     return cols
@@ -114,7 +119,7 @@ def estimate_skew(gray: Image.Image, max_deg: float = 3.0, step: float = 0.1) ->
     im = Image.fromarray(b)
     best = (0.0, -1.0)
     for a in np.arange(-max_deg, max_deg + 1e-9, step):
-        prof = np.asarray(im.rotate(a, resample=Image.BILINEAR, fillcolor=0), dtype=np.float32).sum(1)
+        prof = np.asarray(im.rotate(a, resample=Image.Resampling.BILINEAR, fillcolor=0), dtype=np.float32).sum(1)
         score = float(np.var(np.diff(prof)))
         if score > best[1]:
             best = (float(a), score)
@@ -125,14 +130,14 @@ def deskew(gray: Image.Image) -> tuple[Image.Image, float]:
     a = estimate_skew(gray)
     if abs(a) < 0.05:
         return gray, 0.0
-    return gray.rotate(a, resample=Image.BICUBIC, fillcolor=255, expand=False), a
+    return gray.rotate(a, resample=Image.Resampling.BICUBIC, fillcolor=255, expand=False), a
 
 
 def segment_page(gray: Image.Image, *, min_row_h: int = 25, merge_gap: int = 7):
     """Segment an (already deskewed) page; see deskew()."""
     g = np.asarray(gray, dtype=np.float32)
     b = binarize(g)
-    h, w = b.shape
+    _h, _w = b.shape
     rows: list[Row] = []
     for ci, (cx0, cx1) in enumerate(text_columns(b)):
         sub = b[:, cx0:cx1]
@@ -141,7 +146,7 @@ def segment_page(gray: Image.Image, *, min_row_h: int = 25, merge_gap: int = 7):
         for ri, (y0, y1) in enumerate(bands):
             band = sub[y0:y1]
             # word blobs: dilate horizontally then label
-            lab, n = ndi.label(ndi.binary_dilation(band, structure=np.ones((5, merge_gap))))
+            lab, _n = ndi.label(ndi.binary_dilation(band, structure=np.ones((5, merge_gap))))
             objs = ndi.find_objects(lab)
             blobs = []
             for k, sl in enumerate(objs, 1):
@@ -182,13 +187,20 @@ def _assign_fields(rows: list[Row], tol: int = 18):
         for r in col_rows:
             rh = r.bbox[3] - r.bbox[1]
             # drop rule/gutter fragments (very thin, tall) and anything touching the column edges
-            blobs = [bb for bb in r.blobs
-                     if not ((bb[2] - bb[0]) < 10 and (bb[3] - bb[1]) > 0.5 * rh)
-                     and bb[0] > cx0 + 3 and bb[2] < cx1 - 3]
+            blobs = [
+                bb
+                for bb in r.blobs
+                if not ((bb[2] - bb[0]) < 10 and (bb[3] - bb[1]) > 0.5 * rh) and bb[0] > cx0 + 3 and bb[2] < cx1 - 3
+            ]
             # punctuation (commas, apostrophes, stray dots) is kept out of the gap analysis
-            body = sorted([bb for bb in blobs
-                           if not ((bb[2] - bb[0]) * (bb[3] - bb[1]) < 0.12 * med_area
-                                   and (bb[3] - bb[1]) < 0.45 * rh)], key=lambda b: b[0])
+            body = sorted(
+                [
+                    bb
+                    for bb in blobs
+                    if not ((bb[2] - bb[0]) * (bb[3] - bb[1]) < 0.12 * med_area and (bb[3] - bb[1]) < 0.45 * rh)
+                ],
+                key=lambda b: b[0],
+            )
             if len(body) < 3:
                 continue
             right, gaps = body[0][2], [0]
@@ -196,10 +208,10 @@ def _assign_fields(rows: list[Row], tol: int = 18):
                 gaps.append(body[i][0] - right)
                 right = max(right, body[i][2])
             best = None
-            for j in range(2, len(body)):               # j = first gloss blob
+            for j in range(2, len(body)):  # j = first gloss blob
                 if body[j][0] < gloss_x - 160:
                     continue
-                for i in range(1, j):                   # i = first shorthand blob
+                for i in range(1, j):  # i = first shorthand blob
                     score = gaps[i] + gaps[j] - 0.15 * abs(body[j][0] - gloss_x)
                     if gaps[i] <= 2 or gaps[j] <= 2:
                         continue

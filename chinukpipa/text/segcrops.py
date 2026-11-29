@@ -8,6 +8,7 @@ For each leaf (every N-th one starting at K with --shard): segment.py's page ana
 .npz exists are skipped, so a run can be restarted. Needs numpy, scipy, scikit-image, OpenCV, Pillow (no PyTorch).
 One JSON line per page on stdout.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -39,8 +40,14 @@ def word_crops(seg: dict, norm: np.ndarray, labels: np.ndarray, pad_rel: float =
             X0, Y0, X1, Y1 = max(0, x0 - pad), max(0, y0 - pad), min(W, x1 + pad), min(H, y1 + pad)
             keep = ndi.binary_dilation(np.isin(labels[Y0:Y1, X0:X1], ids), iterations=grow)
             g = (norm[Y0:Y1, X0:X1] * 255).astype(np.uint8)
-            out.append({"line": ln["number"], "index": wi + 1, "bbox": [int(v) for v in wd["bbox"]],
-                        "pixels": np.where(keep, g, 255).astype(np.uint8)})
+            out.append(
+                {
+                    "line": ln["number"],
+                    "index": wi + 1,
+                    "bbox": [int(v) for v in wd["bbox"]],
+                    "pixels": np.where(keep, g, 255).astype(np.uint8),
+                }
+            )
     return out
 
 
@@ -49,11 +56,14 @@ def save_crops(npz: str, crops: list[dict]) -> None:
     name and renamed, so that an interrupted run never leaves a half-written page behind."""
     arrs = [c["pixels"] for c in crops]
     tmp = npz + ".tmp.npz"
-    np.savez_compressed(tmp, flat=np.concatenate([x.ravel() for x in arrs]) if arrs else np.zeros(0, np.uint8),
-                        shapes=np.array([x.shape for x in arrs], dtype=np.int32).reshape(-1, 2),
-                        boxes=np.array([c["bbox"] for c in crops], dtype=np.int32).reshape(-1, 4),
-                        line=np.array([c["line"] for c in crops], dtype=np.int32),
-                        index=np.array([c["index"] for c in crops], dtype=np.int32))
+    np.savez_compressed(
+        tmp,
+        flat=np.concatenate([x.ravel() for x in arrs]) if arrs else np.zeros(0, np.uint8),
+        shapes=np.array([x.shape for x in arrs], dtype=np.int32).reshape(-1, 2),
+        boxes=np.array([c["bbox"] for c in crops], dtype=np.int32).reshape(-1, 4),
+        line=np.array([c["line"] for c in crops], dtype=np.int32),
+        index=np.array([c["index"] for c in crops], dtype=np.int32),
+    )
     os.replace(tmp, npz)
 
 

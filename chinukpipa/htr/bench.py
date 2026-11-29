@@ -11,8 +11,10 @@ utilization, power and SM clock are sampled with nvidia-smi (when present), and 
 reported, in cores (data preparation in DataLoader workers is not included).
 Prints one JSON line. The model trained here is thrown away; --out is not needed.
 """
+
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import random
@@ -37,9 +39,18 @@ class GpuSampler:
         self.p = None
         exe = shutil.which("nvidia-smi")
         if exe:
-            self.p = subprocess.Popen([exe, "--query-gpu=utilization.gpu,power.draw,clocks.sm,memory.used",
-                                       "--format=csv,noheader,nounits", "-lms", "200"],
-                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            self.p = subprocess.Popen(
+                [
+                    exe,
+                    "--query-gpu=utilization.gpu,power.draw,clocks.sm,memory.used",
+                    "--format=csv,noheader,nounits",
+                    "-lms",
+                    "200",
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+            )
 
     def stop(self) -> dict:
         if not self.p:
@@ -48,16 +59,19 @@ class GpuSampler:
         out = self.p.communicate(timeout=10)[0]
         rows = []
         for line in out.splitlines():
-            try:
+            with contextlib.suppress(ValueError):
                 rows.append([float(x) for x in line.split(",")])
-            except ValueError:
-                pass
-        rows = rows[2:] or rows      # skip the first samples (start-up)
+        rows = rows[2:] or rows  # skip the first samples (start-up)
         if not rows:
             return {}
-        mean = [sum(c) / len(rows) for c in zip(*rows)]
-        return {"gpu_util": round(mean[0], 1), "gpu_watts": round(mean[1], 1), "sm_mhz": round(mean[2]),
-                "gpu_mem_mb": round(max(r[3] for r in rows)), "gpu_samples": len(rows)}
+        mean = [sum(c) / len(rows) for c in zip(*rows, strict=True)]
+        return {
+            "gpu_util": round(mean[0], 1),
+            "gpu_watts": round(mean[1], 1),
+            "sm_mhz": round(mean[2]),
+            "gpu_mem_mb": round(max(r[3] for r in rows)),
+            "gpu_samples": len(rows),
+        }
 
 
 def main():
@@ -82,9 +96,17 @@ def main():
     torch.backends.cudnn.benchmark = a.cudnn_benchmark
     v = vocab()
     t = time.time()
-    tl, _, info = build_data(a, v, device)
-    res = {"label": a.label, "bs": a.bs, "workers": a.workers, "bucket": a.bucket, "pad_to": a.pad_to,
-           "channels_last": a.channels_last, "cudnn_benchmark": a.cudnn_benchmark, "setup_s": round(time.time() - t, 1)}
+    tl, _, _info = build_data(a, v, device)
+    res = {
+        "label": a.label,
+        "bs": a.bs,
+        "workers": a.workers,
+        "bucket": a.bucket,
+        "pad_to": a.pad_to,
+        "channels_last": a.channels_last,
+        "cudnn_benchmark": a.cudnn_benchmark,
+        "setup_s": round(time.time() - t, 1),
+    }
     tr = Trainer(a, v, device, a.steps_per_epoch)
     res["precision"] = tr.precision
     it = iter(tl)
@@ -92,7 +114,7 @@ def main():
     first = next(it)
     res["first_batch_s"] = round(time.time() - t, 1)
     pad = []
-    for _ in range(W):                    # warm up workers, cuDNN and the allocator
+    for _ in range(W):  # warm up workers, cuDNN and the allocator
         X, targets, lengths, widths, _ = next(it)
         tr(X, targets, lengths, widths)
         pad.append(1 - float(widths.sum()) * 4 / (X.shape[0] * X.shape[-1]))
@@ -127,7 +149,7 @@ def main():
         if smi:
             res.update(smi.stop())
     if device == "cuda":
-        res["peak_alloc_mb"] = round(torch.cuda.max_memory_allocated() / 2 ** 20)
+        res["peak_alloc_mb"] = round(torch.cuda.max_memory_allocated() / 2**20)
     del first
     print(json.dumps(res), flush=True)
 

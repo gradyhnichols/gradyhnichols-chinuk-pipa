@@ -5,13 +5,14 @@ flattened to polygons and filled with Pillow (even-odd within each glyph, union 
 stand-in for Pillow+Raqm when generating synthetic training data; the two outputs are similar but not identical.
 
     from chinukpipa.render import Renderer
-    im = Renderer("fonts/NotoSansDuployan-Regular.ttf").render("\U0001BC05\U0001BC41", size=64)
+    im = Renderer("fonts/NotoSansDuployan-Regular.ttf").render("\U0001bc05\U0001bc41", size=64)
 """
+
 from __future__ import annotations
 
-from PIL import Image, ImageChops, ImageDraw
 from fontTools.pens.basePen import BasePen
 from fontTools.ttLib import TTFont
+from PIL import Image, ImageChops, ImageDraw
 
 
 class _FlattenPen(BasePen):
@@ -34,16 +35,24 @@ class _FlattenPen(BasePen):
         for i in range(1, self.steps + 1):
             t = i / self.steps
             mt = 1 - t
-            self.cur.append((mt**3 * p0[0] + 3 * mt * mt * t * p1[0] + 3 * mt * t * t * p2[0] + t**3 * p3[0],
-                             mt**3 * p0[1] + 3 * mt * mt * t * p1[1] + 3 * mt * t * t * p2[1] + t**3 * p3[1]))
+            self.cur.append(
+                (
+                    mt**3 * p0[0] + 3 * mt * mt * t * p1[0] + 3 * mt * t * t * p2[0] + t**3 * p3[0],
+                    mt**3 * p0[1] + 3 * mt * mt * t * p1[1] + 3 * mt * t * t * p2[1] + t**3 * p3[1],
+                )
+            )
 
     def _qCurveToOne(self, p1, p2):
         p0 = self.cur[-1]
         for i in range(1, self.steps + 1):
             t = i / self.steps
             mt = 1 - t
-            self.cur.append((mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0],
-                             mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1]))
+            self.cur.append(
+                (
+                    mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0],
+                    mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1],
+                )
+            )
 
     def _closePath(self):
         if self.cur:
@@ -56,6 +65,7 @@ class _FlattenPen(BasePen):
 class Renderer:
     def __init__(self, font_path: str):
         import uharfbuzz as hb
+
         self.hb = hb
         self.font_path = font_path
         self.tt = TTFont(font_path)
@@ -93,12 +103,13 @@ class Renderer:
         """
         import math
         import random as _random
+
         rng = rng or _random.Random()
         infos, poss = self.shape(text)
         s = size / self.upem
         x = y = 0.0
-        glyphs = []   # one list of contours per glyph
-        for info, pos in zip(infos, poss):
+        glyphs = []  # one list of contours per glyph
+        for info, pos in zip(infos, poss, strict=True):
             ox, oy = x + pos.x_offset, y + pos.y_offset
             contours = self._outline(self.names[info.codepoint])
             if jitter > 0:
@@ -108,10 +119,13 @@ class Renderer:
                 ca, sa = math.cos(th) * sc, math.sin(th) * sc
                 ph1, ph2, fr = rng.uniform(0, 6.3), rng.uniform(0, 6.3), rng.uniform(0.002, 0.006)
                 amp = 18 * jitter
+
+                # tf runs only within this iteration, so reading this glyph's loop variables is intended
                 def tf(px, py):
-                    px, py = px + sh * py, py
-                    qx, qy = ca * px - sa * py, sa * px + ca * py
-                    return (qx + amp * math.sin(fr * (qy + ox) + ph1), qy + amp * math.sin(fr * (qx + oy) + ph2))
+                    px, py = px + sh * py, py  # noqa: B023
+                    qx, qy = ca * px - sa * py, sa * px + ca * py  # noqa: B023
+                    return (qx + amp * math.sin(fr * (qy + ox) + ph1), qy + amp * math.sin(fr * (qx + oy) + ph2))  # noqa: B023
+
                 contours = [[tf(px, py) for px, py in c] for c in contours]
             glyphs.append([[((ox + px) * s, -(oy + py) * s) for px, py in c] for c in contours])
             x += pos.x_advance

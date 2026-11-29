@@ -1,6 +1,27 @@
+# Python
 __pycache__/
-*.pyc
-# large/generated
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# large/generated: scans, crops, synthetic renders and model weights stay out of git
 /runs/
 /synth/
 *.arrow
+*.pt

@@ -6,9 +6,9 @@ readings of the models (token strings) and the word list, which pairs of list wo
 itself (CTC loss under the models, plus a penalty) is done by `readcrops.Ensemble.read_batch(pair_penalty=...)`.
 
     >>> from chinukpipa.text.twoword import DeletionIndex, propose_pairs
-    >>> keys = [["K", "A"], ["T", "A"], ["K", "A", "T", "A"]]     # three list words, as token lists
+    >>> keys = [["K", "A"], ["T", "A"], ["K", "A", "T", "A"]]  # three list words, as token lists
     >>> index = DeletionIndex(keys)
-    >>> propose_pairs([["K", "A", "_", "T", "A"]], index)         # (word 0, word 1, edit distances 0 + 0)
+    >>> propose_pairs([["K", "A", "_", "T", "A"]], index)  # (word 0, word 1, edit distances 0 + 0)
     [(0, 1, 0)]
 
 How proposals are made (the same rules for every word image):
@@ -27,13 +27,14 @@ its own deletion variants, and each hit is then checked with a real edit distanc
 distance d always share a variant when up to d tokens may be deleted from each, so the index misses nothing; the
 check removes the hits that merely share a variant (for example two tokens swapped).
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
 
-WORD_SPACE = "_"          # the word-space token (data/signs/tokens.yaml: PUNCT_WORD_SPACE)
-MAX_DELETIONS = 2         # the index holds deletion variants up to this many deletions; the largest edit distance asked
-MAX_PROPOSALS = 400       # most pairs kept per word image
+WORD_SPACE = "_"  # the word-space token (data/signs/tokens.yaml: PUNCT_WORD_SPACE)
+MAX_DELETIONS = 2  # the index holds deletion variants up to this many deletions; the largest edit distance asked
+MAX_PROPOSALS = 400  # most pairs kept per word image
 
 
 def edit_distance(a: Sequence, b: Sequence) -> int:
@@ -60,7 +61,7 @@ def deletion_variants(tokens: Sequence[str], max_deletions: int) -> set[tuple[st
     seen = {first}
     frontier = {first}
     for _ in range(max_deletions):
-        step = {s[:i] + s[i + 1:] for s in frontier for i in range(len(s))} - seen
+        step = {s[:i] + s[i + 1 :] for s in frontier for i in range(len(s))} - seen
         seen |= step
         frontier = step
     return seen
@@ -96,8 +97,9 @@ class DeletionIndex:
         return found
 
 
-def propose_pairs(readings: Sequence[Sequence[str]], index: DeletionIndex,
-                  max_proposals: int = MAX_PROPOSALS) -> list[tuple[int, int, int]]:
+def propose_pairs(
+    readings: Sequence[Sequence[str]], index: DeletionIndex, max_proposals: int = MAX_PROPOSALS
+) -> list[tuple[int, int, int]]:
     """Pairs of list words worth scoring for one word image, from the models' free readings (token strings).
 
     Returns [(position of A, position of B, edit distance of A + edit distance of B)], best first (smallest sum, ties
@@ -128,8 +130,9 @@ def propose_pairs(readings: Sequence[Sequence[str]], index: DeletionIndex,
     return [(ia, ib, d) for d, ia, ib in ranked[:max_proposals]]
 
 
-def merge_ranked(singles: Sequence[tuple[float, int]], pairs: Sequence[tuple[int, int, float]], penalty: float,
-                 k: int = 5) -> list[tuple[str, int, int | None, float, float]]:
+def merge_ranked(
+    singles: Sequence[tuple[float, int]], pairs: Sequence[tuple[int, int, float]], penalty: float, k: int = 5
+) -> list[tuple[str, int, int | None, float, float]]:
     """The k best readings of one word image by effective score: the loss for a list word, the loss plus `penalty`
     for a pair.
 
@@ -137,7 +140,7 @@ def merge_ranked(singles: Sequence[tuple[float, int]], pairs: Sequence[tuple[int
     B, loss)] in proposal order. Returns [(kind, position of A or of the word, position of B or None, loss,
     effective score)], lowest effective score first ("word" before "pair" and earlier before later when scores are
     equal; infinite scores last)."""
-    entries = [("word", j, None, loss, loss) for loss, j in singles]
+    entries: list[tuple[str, int, int | None, float, float]] = [("word", j, None, loss, loss) for loss, j in singles]
     entries += [("pair", ia, ib, loss, loss + penalty) for ia, ib, loss in pairs]
-    entries.sort(key=lambda e: e[4])          # stable: ties keep the order above
+    entries.sort(key=lambda e: e[4])  # stable: ties keep the order above
     return entries[:k]

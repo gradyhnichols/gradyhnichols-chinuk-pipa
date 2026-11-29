@@ -1,5 +1,11 @@
 # chinuk-pipa
 
+[![tests](https://github.com/gradyhnichols/gradyhnichols-chinuk-pipa/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/gradyhnichols/gradyhnichols-chinuk-pipa/actions/workflows/tests.yml)
+![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
+[![code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
+[![data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+
 Open tools and open data toward reading **Chinuk Pipa**, the shorthand that Father J.-M.-R. Le Jeune (1855–1930)
 adapted from French Duployan stenography to write Chinook Jargon (Chinuk Wawa) in Kamloops, British Columbia,
 in the 1890s.
@@ -8,6 +14,33 @@ in the 1890s.
 > out with AI research tools (see [How this was made](#how-this-was-made)). It is not affiliated with any
 > university, archive or language community, and it is not an authority on the language or its history.
 > Please treat everything here as a working draft. Corrections are very welcome.
+
+## Results at a glance
+
+Reading single word images from the 1892 and 1898 word lists, on words held out from training (five different
+held-out sets, 85–106 words each; details in [the recognizer's README](chinukpipa/htr/README.md)):
+
+| | Word-list first choice | Right word in the top five |
+|---|---|---|
+| one model (range over configurations) | 68–72% | 87–90% |
+| three models combined (two configurations) | 72–73% | 88–90% |
+
+- **Running text:** on one page of the 1899 *Chinook Bible History*, 153 of 208 words read right (167 with the
+  experimental options of v0.4). That page has since been used to tune settings, so it is no longer an unbiased
+  test ([details](chinukpipa/text/README.md)).
+- **Honest caveat:** in November 2026 we found that a few test words reached training under another Roman
+  spelling (5–8% of test words). v0.4.1 removes them; from the published per-word results we estimate this moves
+  first-choice accuracy by 0 to 1.1 points (COMPUTED), and the models have not yet been retrained to confirm it.
+- **How results are kept honest:** fixed held-out word sets with a test that fails if they change, paired
+  significance tests between configurations (`python -m chinukpipa.htr.paired`), and a record of the code
+  version, data checksums and package versions in every training and evaluation output.
+
+## Engineering
+
+- Python package with typed public modules (`py.typed`), checked by **mypy** in CI; lint and formatting by
+  **Ruff**; tests by **pytest** on Python 3.10, 3.12 and 3.13, with the recognizer tests run on CPU PyTorch.
+- `pip install -e ".[test,htr,text]"` for the full set; `pre-commit install` runs the same checks before each commit.
+- Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Why
 
@@ -29,10 +62,10 @@ toward that, and shares them freely.
 | **Ground truth** [`data/gt/`](data/gt/) | 961 shorthand word images from the vocabularies of three Kamloops books: word lists of 1892 (mimeographed) and 1898, and the 1924 edition of the *Chinook Rudiments*, each paired with the Roman spelling and English gloss written beside it; 880 outlines of narrative text from the 1924 book's exercises, each with the Roman spelling printed beside it. Plus 245 images of the same 1892 words in a second copy of that list. | Stored as page coordinates plus readings. Images regenerate from Internet Archive scans. Readings were made by AI and have not yet been reviewed by a human expert. |
 | **Transliterator** [`chinukpipa/translit.py`](chinukpipa/translit.py) | Le Jeune's Roman spelling → shorthand sign tokens → Unicode Duployan text. | The spelling-to-sign rules are hypotheses, to be tested against the ground truth. |
 | **Sign data** [`data/signs/`](data/signs/) | 81 sign entries (70 with a Unicode code point) and 58 abbreviations/logograms, each with its sound value, stroke description, joining notes and sources. | Compiled by AI agents from Robertson (2011) and his blog posts (most abbreviation entries), Le Jeune's printed sign tables, the Unicode documents and the Kaltash Wawa guide. Not yet reviewed by a specialist. |
-| **Chinook word list** [`data/lexicon/`](data/lexicon/) | About 2,000 headwords parsed from 10 public-domain dictionaries and word lists (1863–1924). Each row names its source (for the lowest-grade rows, in the `notes` column). Plus `brief_forms.tsv`, one hand-made row for the abbreviation S.T. (experimental). | Parsed from OCR text, so expect errors. Each row carries a quality grade. Glosses are quoted as printed in 1863–1924 and include terms now considered offensive. They are kept as historical evidence, not endorsed. |
+| **Chinook word list** [`data/lexicon/`](data/lexicon/) | About 2,000 headwords parsed from 10 public-domain dictionaries and word lists (1863–1924). Each row names its source (for the lowest-grade rows, in the `notes` column). Plus `brief_forms.tsv`, one row for the abbreviation S.T., written by the project (AI-assisted) from Le Jeune 1898 p. 13 and Robertson (2011) (experimental). | Parsed from OCR text, so expect errors. Each row carries a quality grade. Glosses are quoted as printed in 1863–1924 and include terms now considered offensive. They are kept as historical evidence, not endorsed. |
 | **Page tools** [`chinukpipa/gt/`](chinukpipa/gt/) | Deskewing, column and row segmentation, crop regeneration, review sheets, and matching a second scanned copy of a page to the first. | |
 | **Word recognizer** [`chinukpipa/htr/`](chinukpipa/htr/) | A small experimental model that reads a word image as a sequence of signs, trained on font-drawn words and the ground truth. | Early results and their limits are in [its README](chinukpipa/htr/README.md). Not a working OCR system. |
-| **Running text** [`chinukpipa/text/`](chinukpipa/text/) | Cuts scanned pages of running shorthand into word images and reads every word with the recognizer, choosing from the word list. | Tested on one page whose wording is also printed in Roman letters (153 of its 208 words read right) and on 823 outlines of the 1924 exercises read from correct word boxes (77% for models that had not seen that book, though most of its words occur in the other two books). One page, aligned by AI; see [its README](chinukpipa/text/README.md). |
+| **Running text** [`chinukpipa/text/`](chinukpipa/text/) | Cuts scanned pages of running shorthand into word images and reads every word with the recognizer, choosing from the word list. | Tested on one page whose wording is also printed in Roman letters (153 of its 208 words read right; 167, or 173 counting two words read from one box, with the experimental options of v0.4 and models trained also on the 1924 exercises, on a page now used to judge about ten changes) and on 823 outlines of the 1924 exercises read from correct word boxes (77% for models that had not seen that book, though most of its words occur in the other two books; 83% for models that had seen its vocabulary pages but not the exercises, 87% with the v0.4 options). Measured internally: the models and run outputs behind these numbers are not published. One page, aligned by AI; see [its README](chinukpipa/text/README.md). |
 | **Rule notes** [`docs/rule_notes.md`](docs/rule_notes.md) | Where the word images have led to a change in the spelling-to-sign rules, and questions still open. | |
 
 ## Quick start
@@ -44,7 +77,8 @@ python -m chinukpipa.translit          # prints a few example words as tokens an
 
 ```python
 from chinukpipa.translit import latin_to_tokens, tokens_to_unicode
-latin_to_tokens("kamooks")             # ['K', 'A', 'M', 'OO', 'K', 'S']
+
+latin_to_tokens("kamooks")  # ['K', 'A', 'M', 'OO', 'K', 'S']
 ```
 
 To display Duployan text you need a font that supports it, such as Noto Sans Duployan, or David Corbett's

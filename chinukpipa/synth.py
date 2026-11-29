@@ -12,6 +12,7 @@ chinukpipa/split.py), plus random syllable strings for coverage.
 Writes OUT_DIR/images/NNNNNN.png (stroke-width normalized, height 64, white background; see htr/normalize.py)
 and OUT_DIR/labels.tsv (file<TAB>space-separated tokens<TAB>source word, or ~random).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -29,7 +30,30 @@ from chinukpipa.split import split_of
 from chinukpipa.translit import latin_to_tokens, load_tokens, tokens_to_unicode
 
 RAQM = features.check("raqm")
-_CONS = ["P", "B", "T", "D", "K", "G", "L", "R", "M", "N", "SH", "S", "CH", "TS", "TH", "KH", "HL", "LH", "H", "F", "V", "NG"]
+_CONS = [
+    "P",
+    "B",
+    "T",
+    "D",
+    "K",
+    "G",
+    "L",
+    "R",
+    "M",
+    "N",
+    "SH",
+    "S",
+    "CH",
+    "TS",
+    "TH",
+    "KH",
+    "HL",
+    "LH",
+    "H",
+    "F",
+    "V",
+    "NG",
+]
 _VOW = ["A", "O", "OO", "E", "U", "OW", "WA", "WE", "WO"]
 
 
@@ -92,9 +116,14 @@ def degrade(im: Image.Image, rng: random.Random) -> Image.Image:
     big.paste(im, (pad, pad))
     # slant + small rotation
     shear = rng.uniform(-0.25, 0.25)
-    big = big.transform(big.size, Image.AFFINE, (1, shear, -shear * big.size[1] / 2, 0, 1, 0),
-                        resample=Image.BILINEAR, fillcolor=255)
-    big = big.rotate(rng.uniform(-3, 3), resample=Image.BILINEAR, fillcolor=255, expand=True)
+    big = big.transform(
+        big.size,
+        Image.Transform.AFFINE,
+        (1, shear, -shear * big.size[1] / 2, 0, 1, 0),
+        resample=Image.Resampling.BILINEAR,
+        fillcolor=255,
+    )
+    big = big.rotate(rng.uniform(-3, 3), resample=Image.Resampling.BILINEAR, fillcolor=255, expand=True)
     a = np.asarray(big, dtype=np.float32) / 255.0
     # elastic wobble (hand-drawn strokes are not geometric)
     if rng.random() < 0.8:
@@ -124,13 +153,22 @@ def degrade(im: Image.Image, rng: random.Random) -> Image.Image:
     return out
 
 
-def generate(out_dir: str, n: int, fonts: list[str], lexicon: str, seed: int = 0, p_random: float = 0.25,
-             engine: str = "auto", jitter: float = 0.0):
+def generate(
+    out_dir: str,
+    n: int,
+    fonts: list[str],
+    lexicon: str,
+    seed: int = 0,
+    p_random: float = 0.25,
+    engine: str = "auto",
+    jitter: float = 0.0,
+):
     rng = random.Random(seed)
     np.random.seed(seed)
     os.makedirs(os.path.join(out_dir, "images"), exist_ok=True)
     words = lexicon_words(lexicon) if lexicon and os.path.exists(lexicon) else []
-    loaded = {}
+    raqm_fonts: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}  # Raqm-shaped fonts, by (file, size)
+    renderers: dict[str, Renderer] = {}  # outline renderers, by file
     rows = []
     i = 0
     while i < n:
@@ -152,14 +190,14 @@ def generate(out_dir: str, n: int, fonts: list[str], lexicon: str, seed: int = 0
         text = tokens_to_unicode(toks)
         if engine == "raqm" or (engine == "auto" and RAQM and jitter == 0):
             key = (fp, size)
-            if key not in loaded:
-                loaded[key] = ImageFont.truetype(fp, size, layout_engine=ImageFont.Layout.RAQM)
-            im = render(text, loaded[key], stroke=rng.choice([0, 0, 1, 2]))
+            if key not in raqm_fonts:
+                raqm_fonts[key] = ImageFont.truetype(fp, size, layout_engine=ImageFont.Layout.RAQM)
+            im = render(text, raqm_fonts[key], stroke=rng.choice([0, 0, 1, 2]))
         else:
-            if fp not in loaded:
-                loaded[fp] = Renderer(fp)
-            im = loaded[fp].render(text, size=size, pad=2, jitter=rng.uniform(0.3, 1.0) * jitter, rng=rng)
-            if rng.random() < 0.5:   # stand-in for stroke_width: thicken a little
+            if fp not in renderers:
+                renderers[fp] = Renderer(fp)
+            im = renderers[fp].render(text, size=size, pad=2, jitter=rng.uniform(0.3, 1.0) * jitter, rng=rng)
+            if rng.random() < 0.5:  # stand-in for stroke_width: thicken a little
                 im = im.filter(ImageFilter.MinFilter(3))
         if im.width < 4 or im.height < 4:
             continue

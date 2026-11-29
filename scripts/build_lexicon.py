@@ -24,7 +24,6 @@ Only the Python standard library is used.
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import importlib.util
 import os
@@ -34,8 +33,8 @@ import subprocess
 import sys
 import urllib.request
 from collections import Counter, OrderedDict, defaultdict
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 REPO = Path(__file__).resolve().parents[1]
 OUT_DIR = REPO / "data" / "lexicon"
@@ -52,20 +51,24 @@ skeleton = LX.skeleton
 levenshtein = LX.levenshtein
 
 LEXICON_COLS = [
-    "headword", "variants", "gloss_en", "gloss_fr", "pos",
-    "source_key", "source_page", "kamloops", "notes",
+    "headword",
+    "variants",
+    "gloss_en",
+    "gloss_fr",
+    "pos",
+    "source_key",
+    "source_page",
+    "kamloops",
+    "notes",
 ]
 
 # --------------------------------------------------------------------------
 # Source registry
 # --------------------------------------------------------------------------
 
-PD_US = (
-    "Published {year}, i.e. before 1931; public domain in the United States by "
-    "publication date. {extra}"
-)
+PD_US = "Published {year}, i.e. before 1931; public domain in the United States by publication date. {extra}"
 
-SOURCES: "OrderedDict[str, dict]" = OrderedDict()
+SOURCES: OrderedDict[str, dict] = OrderedDict()
 
 
 def _src(key, **kw):
@@ -261,12 +264,15 @@ IA_URL = "https://archive.org/download/{id}/{id}_djvu.txt"
 
 _LAST_FETCH = [0.0]
 MIN_INTERVAL = 1.0  # seconds between requests to archive.org (be polite)
-USER_AGENT = "chinuk-pipa-lexicon/1.0 (open-source research; +https://github.com/gradyhnichols/gradyhnichols-chinuk-pipa)"
+USER_AGENT = (
+    "chinuk-pipa-lexicon/1.0 (open-source research; +https://github.com/gradyhnichols/gradyhnichols-chinuk-pipa)"
+)
 
 
 def _fetch(url: str, dest: Path) -> None:
     """Fetch *url* to *dest* (at most one request per MIN_INTERVAL seconds), falling back to curl."""
     import time
+
     wait = MIN_INTERVAL - (time.monotonic() - _LAST_FETCH[0])
     if wait > 0:
         time.sleep(wait)
@@ -288,8 +294,8 @@ def _fetch(url: str, dest: Path) -> None:
     tmp.replace(dest)
 
 
-def ia_ids(spec: dict) -> List[str]:
-    return [spec["ia_id"]] + list(spec.get("ia_alt", []))
+def ia_ids(spec: dict) -> list[str]:
+    return [spec["ia_id"], *spec.get("ia_alt", [])]
 
 
 def source_path(src_dir: Path, ia_id: str, ext: str = "txt") -> Path:
@@ -315,7 +321,7 @@ def ensure_sources(src_dir: Path, download: bool, keys: Iterable[str]) -> None:
             _fetch(url, p)
 
 
-def read_lines(src_dir: Path, ia_id: str) -> List[str]:
+def read_lines(src_dir: Path, ia_id: str) -> list[str]:
     txt = source_path(src_dir, ia_id).read_text(encoding="utf-8", errors="replace")
     txt = txt.replace("\r", "").replace("\x0c", "\n")
     return txt.split("\n")
@@ -339,22 +345,31 @@ def squash(s: str) -> str:
 
 
 def fix_quotes(s: str) -> str:
-    return (
-        s.replace("’", "'").replace("‘", "'")
-        .replace("“", '"').replace("”", '"')
-        .replace("—", "-").replace("–", "-")
-    )
+    return s.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"').replace("—", "-").replace("–", "-")
 
 
 POS_CANON = {
-    "n": "n", "v": "v", "adv": "adv", "adj": "adj", "ad": "adj", "a": "adj", "udj": "adj",
-    "interj": "interj", "inter j": "interj", "prep": "prep", "conj": "conj", "pron": "pron",
-    "num": "num", "art": "art", "aux": "aux", "interrog": "interrog",
+    "n": "n",
+    "v": "v",
+    "adv": "adv",
+    "adj": "adj",
+    "ad": "adj",
+    "a": "adj",
+    "udj": "adj",
+    "interj": "interj",
+    "inter j": "interj",
+    "prep": "prep",
+    "conj": "conj",
+    "pron": "pron",
+    "num": "num",
+    "art": "art",
+    "aux": "aux",
+    "interrog": "interrog",
 }
 
 
 def canon_pos(raw: str) -> str:
-    out: List[str] = []
+    out: list[str] = []
     for t in re.split(r"[.,;\s]+", raw.lower()):
         t = t.strip()
         if t in POS_CANON and POS_CANON[t] not in out:
@@ -375,7 +390,7 @@ def clean_gloss(s: str, limit: int = 240) -> str:
     return s
 
 
-def note_str(d: Dict[str, object]) -> str:
+def note_str(d: dict[str, object]) -> str:
     parts = []
     for k, v in d.items():
         if v in (None, "", False):
@@ -389,13 +404,29 @@ class Rec(dict):
     """A raw extracted entry before normalization."""
 
 
-PARSE_INFO: Dict[str, dict] = {}   # side-channel for per-source parse statistics
+PARSE_INFO: dict[str, dict] = {}  # side-channel for per-source parse statistics
 
 
-def rec(source: str, head: str, variants: Iterable[str] = (), gloss_en: str = "", gloss_fr: str = "",
-        pos: str = "", page: object = "", **notes) -> Rec:
-    return Rec(source=source, head=head, variants=[v for v in variants if v], gloss_en=gloss_en,
-               gloss_fr=gloss_fr, pos=pos, page=str(page or ""), notes=dict(notes))
+def rec(
+    source: str,
+    head: str,
+    variants: Iterable[str] = (),
+    gloss_en: str = "",
+    gloss_fr: str = "",
+    pos: str = "",
+    page: object = "",
+    **notes,
+) -> Rec:
+    return Rec(
+        source=source,
+        head=head,
+        variants=[v for v in variants if v],
+        gloss_en=gloss_en,
+        gloss_fr=gloss_fr,
+        pos=pos,
+        page=str(page or ""),
+        notes=dict(notes),
+    )
 
 
 class PageTracker:
@@ -408,8 +439,15 @@ class PageTracker:
     drop running heads from entry bodies.
     """
 
-    def __init__(self, head_pats: List[str], bare: bool = False, lo: int = 0, hi: int = 999,
-                 start: int = 1, bare_gap: bool = False):
+    def __init__(
+        self,
+        head_pats: list[str],
+        bare: bool = False,
+        lo: int = 0,
+        hi: int = 999,
+        start: int = 1,
+        bare_gap: bool = False,
+    ):
         self.pats = [re.compile(p) for p in head_pats]
         self.bare = bare
         self.bare_gap = bare_gap
@@ -437,7 +475,9 @@ class PageTracker:
         if self.bare and re.fullmatch(r"\d{1,3}", s):
             n = int(s)
             prev = int(self.cur) if self.cur.isdigit() else 0
-            if self.lo <= n <= self.hi and (not self.cur and self.bare_gap or prev < n <= prev + (12 if self.bare_gap else 3)):
+            if self.lo <= n <= self.hi and (
+                (not self.cur and self.bare_gap) or prev < n <= prev + (12 if self.bare_gap else 3)
+            ):
                 self.cur = str(n)
 
 
@@ -451,10 +491,10 @@ class Ctx:
 
     def __init__(self, src_dir: Path):
         self.src_dir = src_dir
-        self._lines: Dict[str, List[str]] = {}
-        self._xml: Dict[str, list] = {}
+        self._lines: dict[str, list[str]] = {}
+        self._xml: dict[str, list] = {}
 
-    def lines(self, ia_id: str) -> List[str]:
+    def lines(self, ia_id: str) -> list[str]:
         if ia_id not in self._lines:
             self._lines[ia_id] = read_lines(self.src_dir, ia_id)
         return self._lines[ia_id]
@@ -465,7 +505,7 @@ class Ctx:
         return self._xml[ia_id]
 
 
-def load_xml_pages(path: Path) -> List[Tuple[int, int, List[Tuple[str, int, int, int, int]]]]:
+def load_xml_pages(path: Path) -> list[tuple[int, int, list[tuple[str, int, int, int, int]]]]:
     """Return ``[(page_w, page_h, [(text, x0, ytop, x1, ybottom), ...]), ...]``."""
     import xml.etree.ElementTree as ET
 
@@ -481,10 +521,10 @@ def load_xml_pages(path: Path) -> List[Tuple[int, int, List[Tuple[str, int, int,
     return out
 
 
-def find_splits(words, w: int, ncols: int) -> List[int]:
+def find_splits(words, w: int, ncols: int) -> list[int]:
     """x positions of the column gutters: widest empty run in the expected region."""
     cov = [0] * (w + 2)
-    for t, x0, y0, x1, y1 in words:
+    for _t, x0, _y0, x1, _y1 in words:
         if x1 - x0 > 0.25 * w:  # titles / rules spanning the gutter
             continue
         for x in range(max(0, x0), min(w, x1) + 1):
@@ -493,9 +533,9 @@ def find_splits(words, w: int, ncols: int) -> List[int]:
     splits = []
     for a, b in regions:
         lo, hi = int(a * w), int(b * w)
-        m = min(cov[lo:hi + 1])
-        run: List[int] = []
-        best: List[int] = []
+        m = min(cov[lo : hi + 1])
+        run: list[int] = []
+        best: list[int] = []
         for x in range(lo, hi + 1):
             if cov[x] == m:
                 if run and x == run[-1] + 1:
@@ -508,16 +548,16 @@ def find_splits(words, w: int, ncols: int) -> List[int]:
     return splits
 
 
-def column_word_lines(words, w: int, ncols: int, splits: Optional[List[int]] = None):
+def column_word_lines(words, w: int, ncols: int, splits: list[int] | None = None):
     """Split a page into columns; return ``([[line of word tuples, ...] per column], splits)``."""
     from statistics import median
 
     sp = splits if splits is not None else find_splits(words, w, ncols)
-    cols: List[list] = [[] for _ in range(ncols)]
+    cols: list[list] = [[] for _ in range(ncols)]
     for wd in words:
         cx = (wd[1] + wd[3]) / 2
         cols[sum(cx > x for x in sp)].append(wd)
-    res: List[List[list]] = []
+    res: list[list[list]] = []
     for c in cols:
         if not c:
             res.append([])
@@ -525,7 +565,7 @@ def column_word_lines(words, w: int, ncols: int, splits: Optional[List[int]] = N
         hs = [(t[4] - t[2]) for t in c if t[4] > t[2]]
         mh = median(hs) if hs else 40
         c.sort(key=lambda t: ((t[2] + t[4]) / 2, t[1]))
-        lines: List[list] = []
+        lines: list[list] = []
         cur: list = []
         cy = None
         for wd in c:
@@ -539,14 +579,14 @@ def column_word_lines(words, w: int, ncols: int, splits: Optional[List[int]] = N
                 cy = yc
         if cur:
             lines.append(cur)
-        res.append([sorted(l, key=lambda t: t[1]) for l in lines])
+        res.append([sorted(ln, key=lambda t: t[1]) for ln in lines])
     return res, sp
 
 
-def column_lines(words, w: int, ncols: int, splits: Optional[List[int]] = None) -> Tuple[List[List[str]], List[int]]:
+def column_lines(words, w: int, ncols: int, splits: list[int] | None = None) -> tuple[list[list[str]], list[int]]:
     """Split a page into columns and return each column as a list of text lines."""
     cols, sp = column_word_lines(words, w, ncols, splits)
-    return [[" ".join(t[0] for t in l) for l in c] for c in cols], sp
+    return [[" ".join(t[0] for t in ln) for ln in c] for c in cols], sp
 
 
 # Language / origin vocabulary used by Gibbs and friends -------------------------------------
@@ -572,7 +612,9 @@ _gibbs_start = re.compile(
     r"^(?P<head>" + _tokhead + r")(?P<alts>(?:,?\s*or\s+[A-Za-z][A-Za-z'’‘\-]*(?:\s[A-Za-z'’‘\-]+)?)*)"
     r"\s*[,.]\s*(?P<rest>.*)$"
 )
-_gibbs_pos_strict = re.compile(r"^(?P<pos>" + STRICT_POS + r"\b\.?(?:\s*[,.]?\s*(?:" + STRICT_POS + r")\b\.?)*)\s*(?P<rest>.*)$")
+_gibbs_pos_strict = re.compile(
+    r"^(?P<pos>" + STRICT_POS + r"\b\.?(?:\s*[,.]?\s*(?:" + STRICT_POS + r")\b\.?)*)\s*(?P<rest>.*)$"
+)
 _gibbs_origin = re.compile(r"^(?:" + ORIGIN_WORDS + r")\b")
 
 
@@ -627,7 +669,9 @@ def _hibben_is_start(line: str):
     return m, (m.group("pos") or ""), m.group("rest"), True
 
 
-_ABBR = re.compile(r"\b(Can|Fr|imp|pl|sing|Mr|Dr|St|Capt|Col|lit|esp|etc|viz|cf|sc|no|vol|ibid|onoma|Prob|Chin|Eng|Fr\. Can)\.|\bu\. ?d\.|\bi\. ?e\.|\be\. ?g\.")
+_ABBR = re.compile(
+    r"\b(Can|Fr|imp|pl|sing|Mr|Dr|St|Capt|Col|lit|esp|etc|viz|cf|sc|no|vol|ibid|onoma|Prob|Chin|Eng|Fr\. Can)\.|\bu\. ?d\.|\bi\. ?e\.|\be\. ?g\."
+)
 
 
 def _protect(s: str) -> str:
@@ -638,22 +682,25 @@ def _unprotect(s: str) -> str:
     return s.replace("\x01", ".")
 
 
-def _etym_split(rest: str) -> Tuple[str, str]:
+def _etym_split(rest: str) -> tuple[str, str]:
     """Split ``Origin, FORM. Gloss ...`` into (etymology, remainder) heuristically."""
     rest = _protect(rest.strip())
-    etym_parts: List[str] = []
+    etym_parts: list[str] = []
     while rest:
         m = re.match(r"^(.{1,160}?[.])(\s+|$)", rest)
         if not m:
             break
         sent = m.group(1)
-        looks_etym = bool(_gibbs_origin.match(sent) or re.match(r"^\((?:Hale|Anderson|Shaw|Tolmie|Pandosy|Cook|Jewitt)", sent)
-                          or re.match(r"^(?:idem|Not Jargon|Of local use)", sent))
+        looks_etym = bool(
+            _gibbs_origin.match(sent)
+            or re.match(r"^\((?:Hale|Anderson|Shaw|Tolmie|Pandosy|Cook|Jewitt)", sent)
+            or re.match(r"^(?:idem|Not Jargon|Of local use)", sent)
+        )
         has_caps = bool(re.search(r"\b[A-Z][A-Z'\-]{2,}\b|\bidem\b", sent))
         short_lang = bool(re.fullmatch(r"(?:Can\x01 )?(?:" + ORIGIN_WORDS + r")(?: (?:and|or) \w+)?\.?", sent))
         if looks_etym and (has_caps or short_lang or len(sent) < 40):
             etym_parts.append(sent)
-            rest = rest[m.end():].lstrip()
+            rest = rest[m.end() :].lstrip()
             continue
         break
     return _unprotect(" ".join(etym_parts)), _unprotect(rest)
@@ -669,7 +716,7 @@ def _gloss_from(rest: str) -> str:
     return clean_gloss(_unprotect(g))
 
 
-def _split_alts(head: str, alts: str) -> List[str]:
+def _split_alts(head: str, alts: str) -> list[str]:
     out = [head.strip()]
     for a in re.split(r",?\s*or\s+", alts or ""):
         a = a.strip(" ,.")
@@ -678,41 +725,50 @@ def _split_alts(head: str, alts: str) -> List[str]:
     return out
 
 
-def parse_gibbs_like(lines: List[str], key: str, start_pat: str, end_pat: str, page_pats: List[str],
-                     with_etym: bool, first_page: int = 1, is_start=None, window: bool = False) -> List[Rec]:
-    s = next(i for i, l in enumerate(lines) if re.search(start_pat, squash(l)))
+def parse_gibbs_like(
+    lines: list[str],
+    key: str,
+    start_pat: str,
+    end_pat: str,
+    page_pats: list[str],
+    with_etym: bool,
+    first_page: int = 1,
+    is_start=None,
+    window: bool = False,
+) -> list[Rec]:
+    s = next(i for i, ln in enumerate(lines) if re.search(start_pat, squash(ln)))
     e = next(i for i in range(s + 1, len(lines)) if re.search(end_pat, squash(lines[i])))
     is_start = is_start or _gibbs_is_start
     pt = PageTracker(page_pats, lo=1, hi=200, start=first_page)
-    starts: List[Tuple[int, re.Match, str, str]] = []
+    starts: list[tuple[int, re.Match, str, str]] = []
     letter = "a"
-    recent: List[str] = []
+    recent: list[str] = []
     for i in range(s, e):
         if i > s:
             pt.feed(lines[i])
-        l = squash(lines[i])
-        if not l or pt.is_head(l):
+        ln = squash(lines[i])
+        if not ln or pt.is_head(ln):
             continue
-        hm = re.fullmatch(r"([A-Z])[.,]?", l)
+        hm = re.fullmatch(r"([A-Z])[.,]?", ln)
         if hm:
             letter = hm.group(1).lower()
             continue
-        r = is_start(l)
+        r = is_start(ln)
         if not r:
             continue
-        m, pos, rest, loose = r
+        m, pos, _rest, loose = r
         h = re.sub(r"[^a-z]", "", m.group("head").lower())
         if len(h) < 2:
             continue
         if window:
             if recent and not (min(recent) <= h[0] <= chr(ord(max(recent)) + 4)):
                 continue
-            recent = (recent + [h[0]])[-5:]
+            recent = [*recent, h[0]][-5:]
         elif loose and not (letter <= h[0] <= chr(ord(letter) + 2)):
             continue
         starts.append((i, m, pos, pt.cur))
-    out: List[Rec] = []
-    for idx, (i, m, pos, page) in enumerate(starts):
+    out: list[Rec] = []
+    for idx, (i, _m, _pos, page) in enumerate(starts):
         j = starts[idx + 1][0] if idx + 1 < len(starts) else e
         body_lines = []
         for k in range(i, j):
@@ -727,13 +783,21 @@ def parse_gibbs_like(lines: List[str], key: str, start_pat: str, end_pat: str, p
         m2, pos2, rest2, _loose = mm
         variants = _split_alts(m2.group("head"), m2.group("alts"))
         pos_c = canon_pos(pos2) if pos2 and pos2 != "?" else ""
-        notes: Dict[str, object] = {}
+        notes: dict[str, object] = {}
         if pos2 == "?":
             notes["pos_ocr"] = "garbled"
         if re.match(r"^See\b", rest2):
             xref = re.match(r"^See\s+(.+?)\.?\s*$", rest2)
-            r_ = rec(key, variants[0], variants, gloss_en="", pos=pos_c, page=page,
-                     xref=xref.group(1) if xref else rest2, type="crossref")
+            r_ = rec(
+                key,
+                variants[0],
+                variants,
+                gloss_en="",
+                pos=pos_c,
+                page=page,
+                xref=xref.group(1) if xref else rest2,
+                type="crossref",
+            )
             out.append(r_)
             continue
         if with_etym:
@@ -752,21 +816,29 @@ _GIBBS_HEADS = [
 ]
 
 
-def parse_gibbs(lines: List[str]) -> List[Rec]:
+def parse_gibbs(lines: list[str]) -> list[Rec]:
     return parse_gibbs_like(
-        lines, "gibbs1863",
+        lines,
+        "gibbs1863",
         start_pat=r"^PART I\.?\s*CHINOOK[-\u2014 ]+ENGLISH\.?$",
         end_pat=r"(?i)^ENGLISH[-\u2014 ]CHINOOK\.?$",
-        page_pats=_GIBBS_HEADS, with_etym=True, first_page=1,
+        page_pats=_GIBBS_HEADS,
+        with_etym=True,
+        first_page=1,
     )
 
 
-def parse_hibben(lines: List[str]) -> List[Rec]:
+def parse_hibben(lines: list[str]) -> list[Rec]:
     return parse_gibbs_like(
-        lines, "hibben1889",
+        lines,
+        "hibben1889",
         start_pat=r"^PART I\s*\W?\s*CHINOOK\W*ENGLISH\.?$",
         end_pat=r"(?i)^PART\s+I[ILT1]\W*\s*ENGLISH\W+CHINOOK\.?$",
-        page_pats=_GIBBS_HEADS, with_etym=False, first_page=3, is_start=_hibben_is_start, window=True,
+        page_pats=_GIBBS_HEADS,
+        with_etym=False,
+        first_page=3,
+        is_start=_hibben_is_start,
+        window=True,
     )
 
 
@@ -777,16 +849,29 @@ def parse_hibben(lines: List[str]) -> List[Rec]:
 _SHAW_TOK = r"[A-Z][A-Za-z'\u2019\u2018\-]*(?:\s[A-Za-z'\u2019\u2018\-]+)?"
 _SHAW_POS = r"(?:n|v|adv|adj|ad|interj|inter\s*j|prep|conj|pron|art|num|aux|interrog)"
 _shaw_start = re.compile(
-    r"^(?P<head>" + _SHAW_TOK + r")(?P<alts>(?:,?\s+or\s+[A-Za-z][A-Za-z'\u2019\u2018\-]*(?:\s[A-Za-z'\u2019\u2018\-]+)?)*)"
+    r"^(?P<head>"
+    + _SHAW_TOK
+    + r")(?P<alts>(?:,?\s+or\s+[A-Za-z][A-Za-z'\u2019\u2018\-]*(?:\s[A-Za-z'\u2019\u2018\-]+)?)*)"
     r"\s*[,.]?\s+(?P<pos>" + _SHAW_POS + r"\.(?:\s*[,.]?\s*" + _SHAW_POS + r"\.)*)\s*(?P<rest>.*)$"
 )
 _shaw_see = re.compile(r"^(?P<head>" + _SHAW_TOK + r")\.\s+\(See\s+(?P<tgt>[^)]+)\)")
-_ORIGIN_TAG = re.compile(r"^\(\s*(?P<tag>[CEFNSJPQ0]|Canadian F|Fr\. ?Canadian|Quaere[^)]{0,30}|\?|Wasco\.?)\s*(?:[\)\]]|[I1l](?=[.\s(]))\.?\s*")
-SHAW_ORIGIN = {"C": "Chinook", "E": "English", "F": "French", "N": "Nootka", "S": "Salish", "J": "Jargon",
-               "P": "French", "0": "Chinook", "Q": "uncertain"}
+_ORIGIN_TAG = re.compile(
+    r"^\(\s*(?P<tag>[CEFNSJPQ0]|Canadian F|Fr\. ?Canadian|Quaere[^)]{0,30}|\?|Wasco\.?)\s*(?:[\)\]]|[I1l](?=[.\s(]))\.?\s*"
+)
+SHAW_ORIGIN = {
+    "C": "Chinook",
+    "E": "English",
+    "F": "French",
+    "N": "Nootka",
+    "S": "Salish",
+    "J": "Jargon",
+    "P": "French",
+    "0": "Chinook",
+    "Q": "uncertain",
+}
 
 
-def _balanced_paren(text: str, maxlen: int = 400) -> Optional[int]:
+def _balanced_paren(text: str, maxlen: int = 400) -> int | None:
     """Index just past the ``)`` closing the ``(`` at text[0], or None."""
     depth = 0
     for i, ch in enumerate(text[:maxlen]):
@@ -799,7 +884,7 @@ def _balanced_paren(text: str, maxlen: int = 400) -> Optional[int]:
     return None
 
 
-def _shaw_body(rest: str) -> Tuple[str, str, str]:
+def _shaw_body(rest: str) -> tuple[str, str, str]:
     """Return (origin_tag, etymology, gloss) from the text after the pos list."""
     rest = rest.strip()
     origin = ""
@@ -810,13 +895,13 @@ def _shaw_body(rest: str) -> Tuple[str, str, str]:
             um = re.match(r"^((?:[A-Z][a-z]+|Fr\.|Eng\.)[,.]\s*-?[^()]{0,90}?)\)\.?\s*", rest)
             if um and not etym:
                 etym = um.group(1)
-                rest = rest[um.end():]
+                rest = rest[um.end() :]
                 continue
             break
         m = _ORIGIN_TAG.match(rest)
         if m and not origin:
             origin = SHAW_ORIGIN.get(m.group("tag"), m.group("tag"))
-            rest = rest[m.end():].lstrip()
+            rest = rest[m.end() :].lstrip()
             continue
         end = _balanced_paren(rest)
         if end is None:
@@ -825,7 +910,7 @@ def _shaw_body(rest: str) -> Tuple[str, str, str]:
             end = k + 1 if 0 < k < 200 else None
         if end is None:
             break
-        etym = etym or rest[1:end - 1]
+        etym = etym or rest[1 : end - 1]
         rest = rest[end:].lstrip(" .")
     rest = re.sub(r"^[.\s]+", "", rest)
     g = re.split(r"\s(?:Examples?:|Ex\.:?|Ex\.\s|Note\b)", " " + rest)[0]
@@ -841,26 +926,30 @@ def _dehyphenate(text: str) -> str:
     return re.sub(r"(?<=[a-z])- (?=[a-z])", "", text)
 
 
-def parse_shaw(lines: List[str]) -> List[Rec]:
+def parse_shaw(lines: list[str]) -> list[Rec]:
     key = "shaw1909"
-    s = next(i for i, l in enumerate(lines) if re.fullmatch(r'A"?\s+LEXICON', squash(l)))
-    e = next(i for i, l in enumerate(lines) if squash(l).startswith("SUPPLEMENTAL") and "VOCAB" in squash(l))
-    e2 = next(i for i in range(e + 1, len(lines)) if squash(lines[i]).startswith("PRONOUNCING") and "VOCAB" in squash(lines[i]))
-    out: List[Rec] = []
+    s = next(i for i, ln in enumerate(lines) if re.fullmatch(r'A"?\s+LEXICON', squash(ln)))
+    e = next(i for i, ln in enumerate(lines) if squash(ln).startswith("SUPPLEMENTAL") and "VOCAB" in squash(ln))
+    e2 = next(
+        i
+        for i in range(e + 1, len(lines))
+        if squash(lines[i]).startswith("PRONOUNCING") and "VOCAB" in squash(lines[i])
+    )
+    out: list[Rec] = []
 
     # ---- main Lexicon ----
     pt = PageTracker([], bare=True, lo=1, hi=60, start=None, bare_gap=True)
     starts = []
     for i in range(s, e):
         pt.feed(lines[i])
-        l = squash(lines[i])
-        if not l:
+        ln = squash(lines[i])
+        if not ln:
             continue
-        m = _shaw_start.match(l)
+        m = _shaw_start.match(ln)
         if m:
             starts.append((i, "entry", pt.cur))
             continue
-        m = _shaw_see.match(l)
+        m = _shaw_see.match(ln)
         if m:
             starts.append((i, "see", pt.cur))
     for idx, (i, kind, page) in enumerate(starts):
@@ -868,23 +957,47 @@ def parse_shaw(lines: List[str]) -> List[Rec]:
         body = []
         for k in range(i, j):
             t = squash(lines[k])
-            if re.fullmatch(r"\d{1,3}", t) or re.fullmatch(r"THE CHINOOK JARGON\.?", t) or re.fullmatch(r"AND HOW TO USE IT\.?", t):
+            if (
+                re.fullmatch(r"\d{1,3}", t)
+                or re.fullmatch(r"THE CHINOOK JARGON\.?", t)
+                or re.fullmatch(r"AND HOW TO USE IT\.?", t)
+            ):
                 continue
             body.append(t)
         text = _dehyphenate(" ".join(body))
         if kind == "see":
             m = _shaw_see.match(text)
             if m:
-                out.append(rec(key, m.group("head"), [m.group("head")], page=page, xref=m.group("tgt"), type="crossref",
-                               section="lexicon"))
+                out.append(
+                    rec(
+                        key,
+                        m.group("head"),
+                        [m.group("head")],
+                        page=page,
+                        xref=m.group("tgt"),
+                        type="crossref",
+                        section="lexicon",
+                    )
+                )
             continue
         m = _shaw_start.match(text)
         if not m:
             continue
         variants = _split_alts(m.group("head"), m.group("alts"))
         origin, etym, gloss = _shaw_body(m.group("rest"))
-        out.append(rec(key, variants[0], variants, gloss_en=gloss, pos=canon_pos(m.group("pos")), page=page,
-                       origin=origin, etym=etym, section="lexicon"))
+        out.append(
+            rec(
+                key,
+                variants[0],
+                variants,
+                gloss_en=gloss,
+                pos=canon_pos(m.group("pos")),
+                page=page,
+                origin=origin,
+                etym=etym,
+                section="lexicon",
+            )
+        )
 
     # ---- Supplemental vocabulary ----
     sup = re.compile(
@@ -892,23 +1005,27 @@ def parse_shaw(lines: List[str]) -> List[Rec]:
         r"\(\s*(?P<tag>[^)]{1,24})\)[.,]?\s*(?P<rest>.*)$"
     )
     pt = PageTracker([], bare=True, lo=1, hi=60, start=int(out[-1]["page"] or 30) if out else 30, bare_gap=True)
-    cur: Optional[dict] = None
-    sup_recs: List[dict] = []
+    cur: dict | None = None
+    sup_recs: list[dict] = []
     for i in range(e + 1, e2):
         pt.feed(lines[i])
-        l = squash(lines[i])
-        if not l or re.fullmatch(r"[A-Z]", l) or re.fullmatch(r"\d{1,3}", l) or l.startswith("Less Familiar"):
+        ln = squash(lines[i])
+        if not ln or re.fullmatch(r"[A-Z]", ln) or re.fullmatch(r"\d{1,3}", ln) or ln.startswith("Less Familiar"):
             continue
-        m = sup.match(l)
+        m = sup.match(ln)
         if m:
-            cur = dict(head=m.group("head"), alts=m.group("alts"), tag=m.group("tag"), gloss=m.group("rest"), page=pt.cur)
+            cur = dict(
+                head=m.group("head"), alts=m.group("alts"), tag=m.group("tag"), gloss=m.group("rest"), page=pt.cur
+            )
             sup_recs.append(cur)
         elif cur is not None:
-            cur["gloss"] += " " + l
+            cur["gloss"] += " " + ln
     for d in sup_recs:
         variants = _split_alts(d["head"], d["alts"])
         tag = d["tag"].strip(" .")
-        origin = SHAW_ORIGIN.get(tag, "Wasco" if tag.startswith("Wasco") else ("French (Canadian)" if tag.startswith("Canadian") else tag))
+        origin = SHAW_ORIGIN.get(
+            tag, "Wasco" if tag.startswith("Wasco") else ("French (Canadian)" if tag.startswith("Canadian") else tag)
+        )
         g = clean_gloss(_dehyphenate(d["gloss"]))
         out.append(rec(key, variants[0], variants, gloss_en=g, page=d["page"], origin=origin, section="supplemental"))
     return out
@@ -918,8 +1035,20 @@ def parse_shaw(lines: List[str]) -> List[Rec]:
 # Gill 1909 / Gill 1887   ``Head (tag). Gloss. "Example"``
 # --------------------------------------------------------------------------
 
-_GILL_TAG = {"J": "Jargon", "S": "Salish", "N": "Nootka", "F": "French", "O. C": "Old Chinook", "OC": "Old Chinook",
-             "Ch": "Chinook", "C": "Chinook", "W": "Wasco", "E": "English", "?": "uncertain", "Q": "uncertain"}
+_GILL_TAG = {
+    "J": "Jargon",
+    "S": "Salish",
+    "N": "Nootka",
+    "F": "French",
+    "O. C": "Old Chinook",
+    "OC": "Old Chinook",
+    "Ch": "Chinook",
+    "C": "Chinook",
+    "W": "Wasco",
+    "E": "English",
+    "?": "uncertain",
+    "Q": "uncertain",
+}
 _gill_tok = r"[A-Z][A-Za-z0-9'\u2019\u2018\-\u00c0-\u017f\.\^\"]{0,30}"
 _gill_start = re.compile(
     r"^(?P<head>" + _gill_tok + r"(?:\s[a-z][A-Za-z0-9'\u2019\u2018\-\u00c0-\u017f]{1,20}){0,3}?)"
@@ -931,11 +1060,11 @@ _gill_start = re.compile(
 _GILL_OCR = str.maketrans({"4": "a", "6": "o", "0": "o", "1": "l"})
 
 
-def _gill_clean_head(h: str) -> Tuple[str, bool]:
+def _gill_clean_head(h: str) -> tuple[str, bool]:
     fixed = False
     out = []
     for i, ch in enumerate(h):
-        if ch in "4609" and 0 < i:
+        if ch in "4609" and i > 0:
             out.append({"4": "a", "6": "o", "0": "o", "9": "g"}.get(ch, ch))
             fixed = True
         elif ch == "S" and 0 < i < len(h) - 1 and h[i - 1].islower():
@@ -946,20 +1075,34 @@ def _gill_clean_head(h: str) -> Tuple[str, bool]:
     return "".join(out), fixed
 
 
-def parse_gill(lines: List[str], key: str, start_pat: str, end_pat: str, bare_lo: int, bare_hi: int,
-               first_page: Optional[int], allow_phrase: bool) -> List[Rec]:
-    s = next(i for i, l in enumerate(lines) if re.search(start_pat, squash(l)))
+def parse_gill(
+    lines: list[str],
+    key: str,
+    start_pat: str,
+    end_pat: str,
+    bare_lo: int,
+    bare_hi: int,
+    first_page: int | None,
+    allow_phrase: bool,
+) -> list[Rec]:
+    s = next(i for i, ln in enumerate(lines) if re.search(start_pat, squash(ln)))
     e = next(i for i in range(s + 1, len(lines)) if re.search(end_pat, squash(lines[i])))
-    pt = PageTracker([r"^(\d{1,3})\s+CHINOOK\s+DICTIONARY\.?$", r"^CHINOOK\s+DICTIONARY\.?\s+(\d{1,3})$"],
-                     bare=True, lo=bare_lo, hi=bare_hi, start=first_page, bare_gap=True)
-    starts: List[Tuple[int, str, str]] = []
-    recent: List[str] = []
+    pt = PageTracker(
+        [r"^(\d{1,3})\s+CHINOOK\s+DICTIONARY\.?$", r"^CHINOOK\s+DICTIONARY\.?\s+(\d{1,3})$"],
+        bare=True,
+        lo=bare_lo,
+        hi=bare_hi,
+        start=first_page,
+        bare_gap=True,
+    )
+    starts: list[tuple[int, str, str]] = []
+    recent: list[str] = []
     for i in range(s + 1, e):
         pt.feed(lines[i])
-        l = squash(fix_quotes(lines[i]))
-        if not l or pt.is_head(l) or re.fullmatch(r"\d{1,3}", l) or re.fullmatch(r"CHINOOK\s+DICTIONARY\.?", l):
+        ln = squash(fix_quotes(lines[i]))
+        if not ln or pt.is_head(ln) or re.fullmatch(r"\d{1,3}", ln) or re.fullmatch(r"CHINOOK\s+DICTIONARY\.?", ln):
             continue
-        m = _gill_start.match(l)
+        m = _gill_start.match(ln)
         if not m:
             continue
         head = m.group("head")
@@ -970,16 +1113,21 @@ def parse_gill(lines: List[str], key: str, start_pat: str, end_pat: str, bare_lo
             continue
         if recent and not (min(recent) <= h[0] <= chr(ord(max(recent)) + 4)):
             continue
-        recent = (recent + [h[0]])[-5:]
-        starts.append((i, pt.cur, l))
-    out: List[Rec] = []
+        recent = [*recent, h[0]][-5:]
+        starts.append((i, pt.cur, ln))
+    out: list[Rec] = []
     for idx, (i, page, _first) in enumerate(starts):
         j = starts[idx + 1][0] if idx + 1 < len(starts) else e
         body = []
         for k in range(i, j):
             t = squash(fix_quotes(lines[k]))
-            if not t or pt.is_head(t) or re.fullmatch(r"\d{1,3}", t) or re.fullmatch(r"CHINOOK\s+DICTIONARY\.?", t) \
-                    or re.fullmatch(r"[A-Z]{1,2}", t):
+            if (
+                not t
+                or pt.is_head(t)
+                or re.fullmatch(r"\d{1,3}", t)
+                or re.fullmatch(r"CHINOOK\s+DICTIONARY\.?", t)
+                or re.fullmatch(r"[A-Z]{1,2}", t)
+            ):
                 continue
             body.append(t)
         text = _dehyphenate(" ".join(body))
@@ -995,12 +1143,12 @@ def parse_gill(lines: List[str], key: str, start_pat: str, end_pat: str, bare_lo
                 variants.append(a_)
         tag = (m.group("tag") or "").strip(" .")
         rest = m.group("rest")
-        notes: Dict[str, object] = {}
+        notes: dict[str, object] = {}
         if tag:
             notes["origin"] = _GILL_TAG.get(tag, tag)
         if fixed:
             notes["ocr"] = "head digit/capital read as accented vowel"
-            variants = [head_fix] + variants
+            variants = [head_fix, *variants]
         xr = re.match(r"^See\s+(.+?)\.?\s*$", rest)
         if xr:
             notes.update(xref=xr.group(1), type="crossref")
@@ -1010,7 +1158,7 @@ def parse_gill(lines: List[str], key: str, start_pat: str, end_pat: str, bare_lo
         tm = re.match(r"^\(([A-Za-z?. ]{1,6})\)\s*[.:]?\s*", rest)
         if tm and not tag:
             notes["origin"] = _GILL_TAG.get(tm.group(1).strip(" ."), tm.group(1))
-            rest = rest[tm.end():]
+            rest = rest[tm.end() :]
         if " " in head_fix.strip():
             notes["type"] = "phrase"
         g = _protect(rest)
@@ -1023,14 +1171,30 @@ def parse_gill(lines: List[str], key: str, start_pat: str, end_pat: str, bare_lo
     return out
 
 
-def parse_gill1909(lines: List[str]) -> List[Rec]:
-    return parse_gill(lines, "gill1909", start_pat=r"^CHINOOK[-\u2014 ]ENGLISH$", end_pat=r"^CONVERSATIONAL PHRASES$",
-                      bare_lo=40, bare_hi=140, first_page=47, allow_phrase=False)
+def parse_gill1909(lines: list[str]) -> list[Rec]:
+    return parse_gill(
+        lines,
+        "gill1909",
+        start_pat=r"^CHINOOK[-\u2014 ]ENGLISH$",
+        end_pat=r"^CONVERSATIONAL PHRASES$",
+        bare_lo=40,
+        bare_hi=140,
+        first_page=47,
+        allow_phrase=False,
+    )
 
 
-def parse_gill1887(lines: List[str]) -> List[Rec]:
-    return parse_gill(lines, "gill1887", start_pat=r"^\W?HINOOK[-\u2014 ]ENGLISH\W*$", end_pat=r"^(?:Yoot-skut|Yoot-skut\.) +Short",
-                      bare_lo=30, bare_hi=60, first_page=31, allow_phrase=True)
+def parse_gill1887(lines: list[str]) -> list[Rec]:
+    return parse_gill(
+        lines,
+        "gill1887",
+        start_pat=r"^\W?HINOOK[-\u2014 ]ENGLISH\W*$",
+        end_pat=r"^(?:Yoot-skut|Yoot-skut\.) +Short",
+        bare_lo=30,
+        bare_hi=60,
+        first_page=31,
+        allow_phrase=True,
+    )
 
 
 # --------------------------------------------------------------------------
@@ -1038,12 +1202,16 @@ def parse_gill1887(lines: List[str]) -> List[Rec]:
 # --------------------------------------------------------------------------
 
 _P86_NOISE = re.compile(r"[|_~\\\u2014\u2013=\[\]{}<>\u00b7]+")
-_P86_SECT = re.compile(r"^[\s\-\u2014\u2013_.|:]*(?:[IVXLil1]{1,7}[.,]?|\d{1,2}|[\-\u2014\u2013]+\d+[\-\u2014\u2013]+)\s*$")
+_P86_SECT = re.compile(
+    r"^[\s\-\u2014\u2013_.|:]*(?:[IVXLil1]{1,7}[.,]?|\d{1,2}|[\-\u2014\u2013]+\d+[\-\u2014\u2013]+)\s*$"
+)
 _P86_HYPH_END = re.compile(r"[-\u2010\u2011\u2012\u2013\u2014*]\s*$")
 _P86_START = re.compile(r"^(?:[\u201d\"']{1,3}\s*)?[A-Za-z][A-Za-z'\u2018\u2019\u2018\-\. ]{0,26}?,\s*\S")
-def _p86_entries(col_lines: List[str]) -> List[str]:
-    entries: List[List[str]] = []
-    cur: Optional[List[str]] = None
+
+
+def _p86_entries(col_lines: list[str]) -> list[str]:
+    entries: list[list[str]] = []
+    cur: list[str] | None = None
     for raw in col_lines:
         t = squash(_P86_NOISE.sub(" ", fix_quotes(raw).replace("\u201d", '"')))
         t = t.strip(" .'`\u2018")
@@ -1072,8 +1240,29 @@ def _p86_entries(col_lines: List[str]) -> List[str]:
 
 
 _P86_FUSE = re.compile(r"(?<=[a-z0-9)\.,\u00e9\u00e8])\s+(?=[A-Z][\w'\u2019\-]*(?:[ \-][\w'\u2019\-]+){0,2},\s+\S)")
-_P86_PROPER = {"God", "Jesus", "Christ", "Indian", "Indians", "American", "English", "French", "Frenchman", "Englishman",
-               "Canadian", "Mary", "Virgin", "Holy", "Lord", "Sunday", "Boston", "Bishop", "Pope", "Father", "King"}
+_P86_PROPER = {
+    "God",
+    "Jesus",
+    "Christ",
+    "Indian",
+    "Indians",
+    "American",
+    "English",
+    "French",
+    "Frenchman",
+    "Englishman",
+    "Canadian",
+    "Mary",
+    "Virgin",
+    "Holy",
+    "Lord",
+    "Sunday",
+    "Boston",
+    "Bishop",
+    "Pope",
+    "Father",
+    "King",
+}
 
 
 def _p86_split(txt: str):
@@ -1084,7 +1273,6 @@ def _p86_split(txt: str):
     head = squash(m.group("head")).strip(" .*'\"")
     pieces = _P86_FUSE.split(m.group("gloss"))
     out = [(bool(m.group("ditto")), head, pieces[0])]
-    rejoin = False
     for pc in pieces[1:]:
         mm = re.match(r"^(?P<h>[^,]+?),\s*(?P<g>.+)$", pc)
         if not mm or mm.group("h").split()[0] in _P86_PROPER:
@@ -1094,11 +1282,11 @@ def _p86_split(txt: str):
     return out
 
 
-def _p86_page_entries(pages, first: int, last: int, numbers_page: Optional[int]) -> List[dict]:
-    res: List[dict] = []
+def _p86_page_entries(pages, first: int, last: int, numbers_page: int | None) -> list[dict]:
+    res: list[dict] = []
     for pi in range(first, last + 1):
-        w, h, words = pages[pi]
-        cols, sp = column_lines(words, w, 2)
+        w, _h, words = pages[pi]
+        cols, _sp = column_lines(words, w, 2)
         if pi in (18, 19):  # religious words: left column = Chinook, right column = English, aligned rows
             continue
         for ci, c in enumerate(cols):
@@ -1108,11 +1296,11 @@ def _p86_page_entries(pages, first: int, last: int, numbers_page: Optional[int])
     return res
 
 
-def parse_practical1886(ctx: "Ctx") -> List[Rec]:
+def parse_practical1886(ctx: Ctx) -> list[Rec]:
     key = "practical1886"
     pages = ctx.xml_pages("Ayer_PM848_L4_1886")
     book_page = {i: i - 2 for i in range(3, 20)}  # xml page 4 = printed p.1 (vocabulary begins)
-    recs: List[Rec] = []
+    recs: list[Rec] = []
     # ---- standard pages (4 contains the numbers block - handled separately, but its lower half is standard)
     ents = _p86_page_entries(pages, 5, 17, None)
     # page 4: split numbers block (y < line of ``Moon``) from the rest
@@ -1131,7 +1319,7 @@ def parse_practical1886(ctx: "Ctx") -> List[Rec]:
             for ditto, head, gloss in _p86_split(txt):
                 ents.append(dict(page=4, ditto=ditto, head=head, gloss=gloss, raw=txt, col=ci))
     # numbers block: ``English, Chinook[, or alt].`` (English first), 15 items in fixed order
-    num_items: List[str] = []
+    num_items: list[str] = []
     for c in ncols:
         cur = None
         for raw in c:
@@ -1143,25 +1331,53 @@ def parse_practical1886(ctx: "Ctx") -> List[Rec]:
                 num_items.append(cur)
             elif cur is not None:
                 cur.append(t.lstrip("- "))
-    num_gloss = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
-                 "twelve", "twenty", "thirty", "one hundred"]
+    num_gloss = [
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "eleven",
+        "twelve",
+        "twenty",
+        "thirty",
+        "one hundred",
+    ]
     if len(num_items) == len(num_gloss):
-        for it, eng in zip(num_items, num_gloss):
+        for it, eng in zip(num_items, num_gloss, strict=False):
             txt = " ".join(it)
             txt = re.sub(r"(?<=\w)-\s+", "", txt)
             m = re.match(r"^[|i]?\s*[A-Za-z0-9]{2,9}(?: hundred)?,\s*(.+)$", txt)
             if not m:
                 continue
-            chin = " ".join(tok for tok in m.group(1).split()
-                            if not re.fullmatch(r"(?:Ly|y;|b\]|4;|\*\d\)|\d+\)?|[A-Za-z]\W?)", tok) or tok in ("pi", "or"))
+            chin = " ".join(
+                tok
+                for tok in m.group(1).split()
+                if not re.fullmatch(r"(?:Ly|y;|b\]|4;|\*\d\)|\d+\)?|[A-Za-z]\W?)", tok) or tok in ("pi", "or")
+            )
             chin = re.sub(r"[.:;*]+", " ", chin)
             chin = re.sub(r"\bor\b", ",", chin)
             alts = [squash(a).strip(" ,") for a in chin.split(",") if squash(a).strip(" ,")]
             alts = [a for a in alts if re.fullmatch(r"[A-Za-z][A-Za-z' ]{1,22}", a)]
             if not alts:
                 continue
-            recs.append(rec(key, alts[0], alts, gloss_en=eng, page=2, type="number",
-                            conf="B", ocr="numbers block read English-first, glosses assigned in order"))
+            recs.append(
+                rec(
+                    key,
+                    alts[0],
+                    alts,
+                    gloss_en=eng,
+                    page=2,
+                    type="number",
+                    conf="B",
+                    ocr="numbers block read English-first, glosses assigned in order",
+                )
+            )
     # ---- convert entries
     for e in ents:
         head, gloss = e["head"], e["gloss"]
@@ -1180,23 +1396,28 @@ def parse_practical1886(ctx: "Ctx") -> List[Rec]:
     # ---- pages 18-19: religious words, rows aligned by y
     for pi in (18, 19):
         w, h, words = pages[pi]
-        cols, sp = column_lines(words, w, 2)
+        _cols, sp = column_lines(words, w, 2)
         lw = [wd for wd in words if (wd[1] + wd[3]) / 2 <= sp[0]]
         rw = [wd for wd in words if (wd[1] + wd[3]) / 2 > sp[0]]
+
         def rows(ws):
-            ws = sorted(ws, key=lambda t: ((t[2] + t[4]) / 2))
+            ws = sorted(ws, key=lambda t: (t[2] + t[4]) / 2)
             out_, cur_, cy = [], [], None
             hh = [t[4] - t[2] for t in ws if t[4] > t[2]]
             mh = sorted(hh)[len(hh) // 2] if hh else 40
             for t in ws:
                 yc = (t[2] + t[4]) / 2
                 if cy is None or abs(yc - cy) <= 0.7 * mh:
-                    cur_.append(t); cy = yc if cy is None else (cy + yc) / 2
+                    cur_.append(t)
+                    cy = yc if cy is None else (cy + yc) / 2
                 else:
-                    out_.append((cy, " ".join(x[0] for x in sorted(cur_, key=lambda x: x[1])))); cur_ = [t]; cy = yc
+                    out_.append((cy, " ".join(x[0] for x in sorted(cur_, key=lambda x: x[1]))))
+                    cur_ = [t]
+                    cy = yc
             if cur_:
                 out_.append((cy, " ".join(x[0] for x in sorted(cur_, key=lambda x: x[1]))))
             return out_
+
         L_, R_ = rows(lw), rows(rw)
         for yl, tl in L_:
             near = [(abs(yr - yl), tr) for yr, tr in R_ if abs(yr - yl) < 90]
@@ -1208,8 +1429,18 @@ def parse_practical1886(ctx: "Ctx") -> List[Rec]:
             if len(head) < 3 or len(gl) < 3 or not re.match(r"^[A-Z]", head):
                 continue
             hv = [x.strip() for x in head.split(",") if x.strip()]
-            recs.append(rec(key, hv[0], hv, gloss_en=gl, page=str(book_page.get(pi, "")), type="religious",
-                            conf="B", ocr="row-aligned two-column table"))
+            recs.append(
+                rec(
+                    key,
+                    hv[0],
+                    hv,
+                    gloss_en=gl,
+                    page=str(book_page.get(pi, "")),
+                    type="religious",
+                    conf="B",
+                    ocr="row-aligned two-column table",
+                )
+            )
     return recs
 
 
@@ -1233,10 +1464,68 @@ _RUD_SECTIONS = [
     ("durieu-1879-vocabulary", r"(?i)Practical Vocabulon", r"(?i)^\s*Notice\.", False),
 ]
 _RUD_ENG_STOP = {
-    "the", "and", "of", "to", "is", "a", "an", "in", "on", "it", "he", "she", "we", "you", "i", "as", "at", "by",
-    "for", "or", "if", "so", "no", "not", "are", "was", "be", "this", "that", "with", "from", "his", "her",
-    "my", "me", "our", "your", "their", "its", "all", "any", "but", "can", "has", "have", "had", "do", "did",
-    "will", "shall", "one", "two", "ex", "see", "note", "then", "when", "where", "who", "what", "how", "why",
+    "the",
+    "and",
+    "of",
+    "to",
+    "is",
+    "a",
+    "an",
+    "in",
+    "on",
+    "it",
+    "he",
+    "she",
+    "we",
+    "you",
+    "i",
+    "as",
+    "at",
+    "by",
+    "for",
+    "or",
+    "if",
+    "so",
+    "no",
+    "not",
+    "are",
+    "was",
+    "be",
+    "this",
+    "that",
+    "with",
+    "from",
+    "his",
+    "her",
+    "my",
+    "me",
+    "our",
+    "your",
+    "their",
+    "its",
+    "all",
+    "any",
+    "but",
+    "can",
+    "has",
+    "have",
+    "had",
+    "do",
+    "did",
+    "will",
+    "shall",
+    "one",
+    "two",
+    "ex",
+    "see",
+    "note",
+    "then",
+    "when",
+    "where",
+    "who",
+    "what",
+    "how",
+    "why",
 }
 _RUD_LINE = re.compile(r"^[^A-Za-z]{0,3}(?P<h>[A-Za-z][A-Za-z'\u2019\u2018\-\. ]{0,26}?)\s*[,;]\s*(?P<rest>.*)$")
 _RUD_GLOSS = re.compile(r"^(?:to |a |an |the |of )?[A-Za-z][A-Za-z '\-/]{1,38}$")
@@ -1246,18 +1535,23 @@ def _rud_gloss(rest: str) -> str:
     segs = [squash(x).strip(" .;:!?'\"-_") for x in re.split(r"[,;]", fix_quotes(rest))]
     for g in reversed(segs):
         letters = re.sub(r"[^A-Za-z]", "", g)
-        if len(letters) >= 3 and re.search(r"[aeiouy]", letters.lower()) and _RUD_GLOSS.match(g):
-            if len(g.split()) <= 4 and not re.search(r"[A-Z].*[A-Z]", g[1:]):
-                return g
+        if (
+            len(letters) >= 3
+            and re.search(r"[aeiouy]", letters.lower())
+            and _RUD_GLOSS.match(g)
+            and len(g.split()) <= 4
+            and not re.search(r"[A-Z].*[A-Z]", g[1:])
+        ):
+            return g
     return ""
 
 
-def parse_rudiments1924(lines: List[str]) -> List[Rec]:
+def parse_rudiments1924(lines: list[str]) -> list[Rec]:
     key = "rudiments1924"
-    recs: List[Rec] = []
+    recs: list[Rec] = []
     for sec, sp, ep, strict in _RUD_SECTIONS:
         sre, ere = re.compile(sp), re.compile(ep)
-        i0 = next((i for i, l in enumerate(lines) if sre.search(l)), None)
+        i0 = next((i for i, line_ in enumerate(lines) if sre.search(line_)), None)
         if i0 is None:
             continue
         i1 = next((i for i in range(i0 + 1, len(lines)) if ere.search(lines[i])), len(lines))
@@ -1277,9 +1571,20 @@ def parse_rudiments1924(lines: List[str]) -> List[Rec]:
             if any(len(t) > 18 for t in toks):
                 continue
             gloss = _rud_gloss(m.group("rest"))
-            recs.append(rec(key, head, [head], gloss_en=gloss, page="", section=sec, line=ln + 1,
-                            raw=raw if len(raw) < 80 else "", strict="yes" if strict else "",
-                            gloss_state="" if gloss else "unrecovered"))
+            recs.append(
+                rec(
+                    key,
+                    head,
+                    [head],
+                    gloss_en=gloss,
+                    page="",
+                    section=sec,
+                    line=ln + 1,
+                    raw=raw if len(raw) < 80 else "",
+                    strict="yes" if strict else "",
+                    gloss_state="" if gloss else "unrecovered",
+                )
+            )
     return recs
 
 
@@ -1289,28 +1594,49 @@ def parse_rudiments1924(lines: List[str]) -> List[Rec]:
 
 _DEM_HEAD = re.compile(
     r"(?:(?<=\s)|^)(?:(?P<dit>[\u201d\"\u00bb%]\s*)(?P<dh>[a-z][a-z'\u2019\-]{1,17})|(?P<h>[A-Z][A-Za-z'\u2019\-]{1,17}))"
-    r"(?P<alt>(?:\s+or\s+[A-Za-z][A-Za-z'\u2019\-]{1,17})*)\s*,\s+")
-_DEM_STOP = {"Bible", "Indian", "Indians", "English", "French", "Sunday", "Catholic", "Christmas", "God", "Lord", "See",
-             "Jesus", "Mary", "Holy", "Ember", "Latin", "Canadian", "American"}
+    r"(?P<alt>(?:\s+or\s+[A-Za-z][A-Za-z'\u2019\-]{1,17})*)\s*,\s+"
+)
+_DEM_STOP = {
+    "Bible",
+    "Indian",
+    "Indians",
+    "English",
+    "French",
+    "Sunday",
+    "Catholic",
+    "Christmas",
+    "God",
+    "Lord",
+    "See",
+    "Jesus",
+    "Mary",
+    "Holy",
+    "Ember",
+    "Latin",
+    "Canadian",
+    "American",
+}
 
 
-def parse_demers1871(ctx: "Ctx") -> List[Rec]:
+def parse_demers1871(ctx: Ctx) -> list[Rec]:
     key = "demers1871"
     pages = ctx.xml_pages("cihm_04222")
-    recs: List[Rec] = []
+    recs: list[Rec] = []
     for pi in range(21, 39):
-        w, h, words = pages[pi]
+        w, _h, words = pages[pi]
         if not words:
             continue
-        cols, sp = column_lines(words, w, 2)
-        printed = pi - 13  # xml page 21 = printed page 15? (running numbers are OCR'd inconsistently)
-        for ci, c in enumerate(cols):
+        cols, _sp = column_lines(words, w, 2)
+        for _ci, c in enumerate(cols):
             txt = ""
             for ln in c:
                 ln = squash(fix_quotes(ln).replace("\u201d", '"'))
                 if re.fullmatch(r"[\d\W]{0,4}", ln):
                     continue
-                if re.fullmatch(r"(?:ADJECTIVES|VERBS|ADVERBS|CONJUNCTIONS|PREPOSITIONS|NOUNS|NUMBERS|PRONOUNS|INTERJECTIONS)[,.]?", ln.strip(" .")):
+                if re.fullmatch(
+                    r"(?:ADJECTIVES|VERBS|ADVERBS|CONJUNCTIONS|PREPOSITIONS|NOUNS|NUMBERS|PRONOUNS|INTERJECTIONS)[,.]?",
+                    ln.strip(" ."),
+                ):
                     continue
                 if txt.endswith("-") and ln and ln[0].islower():
                     txt = txt[:-1] + ln
@@ -1321,7 +1647,7 @@ def parse_demers1871(ctx: "Ctx") -> List[Rec]:
             last_head = ""
             for k, m in enumerate(ms):
                 end = ms[k + 1].start() if k + 1 < len(ms) else len(txt)
-                gl = txt[m.end():end]
+                gl = txt[m.end() : end]
                 if m.group("h"):
                     head = m.group("h")
                     if head in _DEM_STOP:
@@ -1336,8 +1662,17 @@ def parse_demers1871(ctx: "Ctx") -> List[Rec]:
                 g = clean_gloss(gl, 90)
                 if len(re.sub(r"[^A-Za-z]", "", g)) < 2:
                     continue
-                recs.append(rec(key, head, [head] + [a if not ditto else last_head + " " + a for a in alts],
-                                gloss_en=g, page="", ocr_page_index=pi, **({"ditto": "head repeated from previous entry"} if ditto else {})))
+                recs.append(
+                    rec(
+                        key,
+                        head,
+                        [head] + [a if not ditto else last_head + " " + a for a in alts],
+                        gloss_en=g,
+                        page="",
+                        ocr_page_index=pi,
+                        **({"ditto": "head repeated from previous entry"} if ditto else {}),
+                    )
+                )
     return recs
 
 
@@ -1349,47 +1684,69 @@ def parse_demers1871(ctx: "Ctx") -> List[Rec]:
 _LONG_POS = r"(?:n|v|adv|adj|ad|interj|inter\s*j|prep|conj|pron|art|num)"
 _LONG_HEAD = re.compile(
     r"^(?P<h>[A-Za-z^\u00a3\u00ab\u00bb~'\u2019\-\. ,\u00e9]{1,36}?)"
-    r"(?:\s*[,.]\s*(?P<pos>" + _LONG_POS + r"\.?(?:\s*,\s*" + _LONG_POS + r"\.?)*))?\s*[.,;]?$")
+    r"(?:\s*[,.]\s*(?P<pos>" + _LONG_POS + r"\.?(?:\s*,\s*" + _LONG_POS + r"\.?)*))?\s*[.,;]?$"
+)
 _LONG_OCR = str.maketrans({"^": "a", "\u00a3": "E", "~": "", "\u00ab": "", "\u00bb": ""})
 
 
 _LONG_POS_TAIL = re.compile(r",\s*(?:n|v|w|ii|adv|adj|ad|cuf|conj|prep|pron|interj|inter\s*j|art|num|N|V)\b\W*$", re.I)
-_LONG_FURNITURE = re.compile(r"^(?:[A-Z0-9]{1,3}|[^A-Za-z]{0,6}\d{0,3}[^A-Za-z]{0,6}|.*CHINOOK.{0,3}\w{0,3}LISH|.*[EB]N\w{0,2}LISH)$", re.I)
+_LONG_FURNITURE = re.compile(
+    r"^(?:[A-Z0-9]{1,3}|[^A-Za-z]{0,6}\d{0,3}[^A-Za-z]{0,6}|.*CHINOOK.{0,3}\w{0,3}LISH|.*[EB]N\w{0,2}LISH)$", re.I
+)
 
 
 def _long_label(t: str) -> str:
     if _LONG_POS_TAIL.search(t):
         return "H"
-    if re.search(r"[A-Za-z]-[A-Za-z]", t) and not re.search(r";", t) and len(t) < 30 and not re.search(r"\s[a-z]{3,}\s[a-z]{3,}", t):
+    if (
+        re.search(r"[A-Za-z]-[A-Za-z]", t)
+        and not re.search(r";", t)
+        and len(t) < 30
+        and not re.search(r"\s[a-z]{3,}\s[a-z]{3,}", t)
+    ):
         return "H"
-    if re.search(r"[A-Za-z]'-?[A-Za-z]?", t) and not re.search(r";", t) and len(t) < 24 and re.match(r"^[A-Z\u00a3(]", t):
+    if (
+        re.search(r"[A-Za-z]'-?[A-Za-z]?", t)
+        and not re.search(r";", t)
+        and len(t) < 24
+        and re.match(r"^[A-Z\u00a3(]", t)
+    ):
         return "H"
     return "G"
 
 
-def parse_long1909(lines: List[str]) -> List[Rec]:
+def parse_long1909(lines: list[str]) -> list[Rec]:
     key = "long1909"
-    i0 = next(i for i, l in enumerate(lines) if re.fullmatch(r"\s*CHINOOK-ENGLISH\s*", l))
+    i0 = next(i for i, ln in enumerate(lines) if re.fullmatch(r"\s*CHINOOK-ENGLISH\s*", ln))
     i1 = next((i for i in range(i0, len(lines)) if "EXAMPLES IN CONVERSATION" in lines[i]), len(lines))
-    seq: List[List] = []   # [label, text]
+    seq: list[list] = []  # [label, text]
     for raw in lines[i0:i1]:
         t = squash(raw)
-        if not t or (len(t) <= 4 and re.fullmatch(r"[^a-z]*", t)) or _LONG_FURNITURE.match(t) and len(t) < 22 and not _LONG_POS_TAIL.search(t) and re.search(r"CHINOOK|LISH|^\W*\d+\W*$|^[A-Z]$", t):
+        if (
+            not t
+            or (len(t) <= 4 and re.fullmatch(r"[^a-z]*", t))
+            or (
+                _LONG_FURNITURE.match(t)
+                and len(t) < 22
+                and not _LONG_POS_TAIL.search(t)
+                and re.search(r"CHINOOK|LISH|^\W*\d+\W*$|^[A-Z]$", t)
+            )
+        ):
             continue
         seq.append([_long_label(t), t])
-    for k in range(1, len(seq) - 1):          # smooth isolated labels
+    for k in range(1, len(seq) - 1):  # smooth isolated labels
         if seq[k][0] != seq[k - 1][0] and seq[k - 1][0] == seq[k + 1][0]:
             seq[k][0] = seq[k - 1][0]
-    runs: List[Tuple[str, List[str]]] = []
+    runs: list[tuple[str, list[str]]] = []
     for lab, t in seq:
         if runs and runs[-1][0] == lab:
             runs[-1][1].append(t)
         else:
             runs.append((lab, [t]))
-    recs: List[Rec] = []
+    recs: list[Rec] = []
     skipped = 0
     total_heads = sum(len(r) for lab, r in runs if lab == "H")
-    pending: List[str] = []
+    pending: list[str] = []
     for lab, run in runs:
         if lab == "H":
             pending.extend(run)
@@ -1398,7 +1755,7 @@ def parse_long1909(lines: List[str]) -> List[Rec]:
             continue
         g = run
         if len(g) != len(pending):  # join wrapped gloss lines (lower-case continuation)
-            g2: List[str] = []
+            g2: list[str] = []
             for t in g:
                 if g2 and re.match(r"^[a-z]", t) and not g2[-1].endswith(";"):
                     g2[-1] += " " + t
@@ -1410,7 +1767,7 @@ def parse_long1909(lines: List[str]) -> List[Rec]:
                 skipped += len(pending)
                 pending = []
             continue
-        for ht, gt in zip(pending, g):
+        for ht, gt in zip(pending, g, strict=False):
             m = _LONG_HEAD.match(ht)
             if not m:
                 continue
@@ -1421,11 +1778,23 @@ def parse_long1909(lines: List[str]) -> List[Rec]:
             gl = clean_gloss(gt.replace(" ;", ";"), 150)
             if not gl:
                 continue
-            recs.append(rec(key, h, [h], gloss_en=gl, pos=canon_pos(m.group("pos") or ""), page="",
-                            align="head/gloss runs paired by line count"))
+            recs.append(
+                rec(
+                    key,
+                    h,
+                    [h],
+                    gloss_en=gl,
+                    pos=canon_pos(m.group("pos") or ""),
+                    page="",
+                    align="head/gloss runs paired by line count",
+                )
+            )
         pending = []
-    PARSE_INFO["long1909"] = {"headword_lines_seen": total_heads, "headwords_aligned": len(recs),
-                              "headword_lines_skipped_unaligned": skipped}
+    PARSE_INFO["long1909"] = {
+        "headword_lines_seen": total_heads,
+        "headwords_aligned": len(recs),
+        "headword_lines_skipped_unaligned": skipped,
+    }
     return recs
 
 
@@ -1436,26 +1805,26 @@ def parse_long1909(lines: List[str]) -> List[Rec]:
 _R98_ART = {"la", "le", "les", "l", "lo", "li"}
 
 
-def parse_rudiments1898(ctx: "Ctx") -> List[Rec]:
+def parse_rudiments1898(ctx: Ctx) -> list[Rec]:
     key = "rudiments1898"
     pages = ctx.xml_pages("cihm_15465")
-    recs: List[Rec] = []
+    recs: list[Rec] = []
     for pi in range(7, 11):
-        w, h, words = pages[pi]
-        cols, sp = column_word_lines(words, w, 2)
+        w, _h, words = pages[pi]
+        cols, _sp = column_word_lines(words, w, 2)
         for ci, c in enumerate(cols):
-            if pi == 9 and ci == 1:      # right column of this page is the English-first word list
+            if pi == 9 and ci == 1:  # right column of this page is the English-first word list
                 continue
             # left edge of the headword column = most common x0 of line-initial alphabetic words
-            xs = sorted(l[0][1] for l in c if l and re.fullmatch(r"[A-Za-z][A-Za-z']{2,}.?", l[0][0]))
+            xs = sorted(ln[0][1] for ln in c if ln and re.fullmatch(r"[A-Za-z][A-Za-z']{2,}.?", ln[0][0]))
             if not xs:
                 continue
             bins = Counter(round(x / 40) for x in xs)
             edge = bins.most_common(1)[0][0] * 40
             section = "chinook-vocabulary"
-            for l in c:
-                l = [t for t in l if t[3] >= edge - 30]            # drop margin noise left of the column
-                t = squash(fix_quotes(" ".join(x[0] for x in l)))
+            for ln in c:
+                ln = [t for t in ln if t[3] >= edge - 30]  # drop margin noise left of the column
+                t = squash(fix_quotes(" ".join(x[0] for x in ln)))
                 if re.match(r"(?i)^English words|^The above vocabulary", t):
                     break
                 if re.match(r"(?i)^words from french", t):
@@ -1466,7 +1835,10 @@ def parse_rudiments1898(ctx: "Ctx") -> List[Rec]:
                 toks = t.split()
                 if len(toks) < 2:
                     continue
-                clean = lambda x: x.strip("),.;:|!*\u2018'`-").replace("\u2019", "'")
+
+                def clean(x):
+                    return x.strip("),.;:|!*\u2018'`-").replace("\u2019", "'")
+
                 first = clean(toks[0])
                 shown = toks[0].strip(",.;:|)")
                 k = 1
@@ -1476,7 +1848,7 @@ def parse_rudiments1898(ctx: "Ctx") -> List[Rec]:
                     k = 2
                 if not re.fullmatch(r"[A-Za-z][A-Za-z' ]{1,24}", first):
                     continue
-                gl: List[str] = []
+                gl: list[str] = []
                 for tok in reversed(toks[k:]):
                     tt = tok.strip(",.;:!?")
                     if re.fullmatch(r"[A-Za-z][A-Za-z'\-]*", tt) and len(gl) < 4:
@@ -1485,17 +1857,26 @@ def parse_rudiments1898(ctx: "Ctx") -> List[Rec]:
                         break
                 if not gl:
                     continue
-                recs.append(rec(key, first, [shown], gloss_en=" ".join(gl), page=pi, section=section,
-                                raw=t if len(t) < 70 else ""))
+                recs.append(
+                    rec(
+                        key,
+                        first,
+                        [shown],
+                        gloss_en=" ".join(gl),
+                        page=pi,
+                        section=section,
+                        raw=t if len(t) < 70 else "",
+                    )
+                )
     return recs
 
 
-CTX_PARSERS: Dict[str, Callable[["Ctx"], List[Rec]]] = {
+CTX_PARSERS: dict[str, Callable[[Ctx], list[Rec]]] = {
     "practical1886": parse_practical1886,
     "rudiments1898": parse_rudiments1898,
     "demers1871": parse_demers1871,
 }
-PARSERS: Dict[str, Callable[[List[str]], List[Rec]]] = {
+PARSERS: dict[str, Callable[[list[str]], list[Rec]]] = {
     "rudiments1924": parse_rudiments1924,
     "gibbs1863": parse_gibbs,
     "hibben1889": parse_hibben,
@@ -1512,15 +1893,66 @@ PARSERS: Dict[str, Callable[[List[str]], List[Rec]]] = {
 
 CLEAN_SOURCES = ["gibbs1863", "hibben1889", "shaw1909", "gill1909", "gill1887"]
 NOISY_SOURCES = ["rudiments1924", "rudiments1898", "practical1886", "demers1871", "long1909"]
-PARSED_SOURCES = ["rudiments1924", "rudiments1898", "practical1886", "gibbs1863", "hibben1889", "shaw1909", "gill1909",
-                  "gill1887", "demers1871", "long1909"]
+PARSED_SOURCES = [
+    "rudiments1924",
+    "rudiments1898",
+    "practical1886",
+    "gibbs1863",
+    "hibben1889",
+    "shaw1909",
+    "gill1909",
+    "gill1887",
+    "demers1871",
+    "long1909",
+]
 LE_JEUNE = {k for k, v in SOURCES.items() if v.get("kamloops")}
 CONF_RANK = {"A": 0, "B": 1, "C": 2}
 
 _STOP_GLOSS = {
-    "a", "an", "the", "of", "to", "in", "on", "or", "and", "is", "it", "for", "with", "by", "at", "as", "be",
-    "from", "that", "this", "one", "any", "some", "not", "also", "very", "used", "see", "same", "like", "make",
-    "made", "being", "are", "was", "has", "have", "his", "her", "its", "their", "than", "up", "out",
+    "a",
+    "an",
+    "the",
+    "of",
+    "to",
+    "in",
+    "on",
+    "or",
+    "and",
+    "is",
+    "it",
+    "for",
+    "with",
+    "by",
+    "at",
+    "as",
+    "be",
+    "from",
+    "that",
+    "this",
+    "one",
+    "any",
+    "some",
+    "not",
+    "also",
+    "very",
+    "used",
+    "see",
+    "same",
+    "like",
+    "make",
+    "made",
+    "being",
+    "are",
+    "was",
+    "has",
+    "have",
+    "his",
+    "her",
+    "its",
+    "their",
+    "than",
+    "up",
+    "out",
 }
 
 
@@ -1544,7 +1976,7 @@ _CONS_RUN = re.compile(r"[bcdfgjkmnpqrstvxz]{4,}")
 
 def well_formed(head: str) -> bool:
     """Cheap OCR sanity test for a headword (a necessary, not sufficient, condition)."""
-    head = re.sub(r"\s*-\s*", "-", head)          # OCR splits ``Chik -a-min`` / ``Coop '-coop``
+    head = re.sub(r"\s*-\s*", "-", head)  # OCR splits ``Chik -a-min`` / ``Coop '-coop``
     head = re.sub(r"\s+(?=['\u2019])", "", head)
     toks = head.split()
     if not (1 <= len(toks) <= 4):
@@ -1556,24 +1988,24 @@ def well_formed(head: str) -> bool:
         if not re.search(r"[aeiouy]", a) or _CONS_RUN.search(a):
             return False
         if a[0] == "x":
-            return False        # initial X: OCR confusion for K (Shaw), no Chinook Jargon word starts with x
+            return False  # initial X: OCR confusion for K (Shaw), no Chinook Jargon word starts with x
     return True
 
 
 class RefIndex:
     """Headwords of the cleanly OCR'd dictionaries, used to grade the noisy sources."""
 
-    def __init__(self, rows: List[dict]):
-        self.exact: Dict[str, List[Tuple[str, set]]] = defaultdict(list)
-        self.skel: Dict[str, set] = defaultdict(set)
-        self.gt: Dict[str, set] = defaultdict(set)
+    def __init__(self, rows: list[dict]):
+        self.exact: dict[str, list[tuple[str, set]]] = defaultdict(list)
+        self.skel: dict[str, set] = defaultdict(set)
+        self.gt: dict[str, set] = defaultdict(set)
         for r in rows:
             n = r["headword"]
             gt = gloss_tokens(r["gloss_en"])
             self.exact[n].append((r["source_key"], gt))
             self.gt[n] |= gt
             sk = skeleton(n)
-            if " " not in n and len(sk) >= 2:   # single-token headwords only
+            if " " not in n and len(sk) >= 2:  # single-token headwords only
                 self.skel[sk].add(n)
         self.bk_norm = LX._BKTree([n for n in self.exact if " " not in n])
         self.bk_skel = LX._BKTree([k for k in self.skel if " " not in k and len(k) >= 3])
@@ -1598,8 +2030,12 @@ class RefIndex:
         if len(sk) >= 2 and sk in self.skel and (len(sk) >= 3 or self._agree(hg, sorted(self.skel[sk]))):
             cands = sorted(self.skel[sk])
             ag = self._agree(hg, cands)
-            return dict(level=1, nearest=cands[0] if len(cands) == 1 or not ag else
-                        next(c for c in cands if hg & self.gt.get(c, set())), agree=ag, via="skeleton")
+            return dict(
+                level=1,
+                nearest=cands[0] if len(cands) == 1 or not ag else next(c for c in cands if hg & self.gt.get(c, set())),
+                agree=ag,
+                via="skeleton",
+            )
         best = None
         if len(norm) >= 4:
             md = 2 if len(norm) >= 8 else 1
@@ -1622,24 +2058,33 @@ def _display_head(h: str) -> str:
     return h
 
 
-def to_rows(raw: List[Rec], key: str) -> List[dict]:
+def to_rows(raw: list[Rec], key: str) -> list[dict]:
     """Normalize raw records of one source and merge duplicates of the same normalized headword."""
     spec = SOURCES[key]
-    by: "OrderedDict[str, dict]" = OrderedDict()
+    by: OrderedDict[str, dict] = OrderedDict()
     for r in raw:
         head = _display_head(r["head"])
         norm = normalize_headword(head)
         if not norm or len(norm.replace(" ", "")) < 2 or len(norm) > 44 or len(norm.split()) > 4:
             continue
-        variants: List[str] = []
+        variants: list[str] = []
         for v in [head] + [_display_head(x) for x in r["variants"]]:
             if v and v not in variants and normalize_headword(v):
                 variants.append(v)
         row = by.get(norm)
         if row is None:
-            row = dict(headword=norm, variants=variants, gloss_en=[], gloss_fr=[], pos=[], source_key=key,
-                       source_page=r["page"], kamloops="yes" if spec.get("kamloops") else "no", notes=dict(r["notes"]),
-                       n_raw=0)
+            row = dict(
+                headword=norm,
+                variants=variants,
+                gloss_en=[],
+                gloss_fr=[],
+                pos=[],
+                source_key=key,
+                source_page=r["page"],
+                kamloops="yes" if spec.get("kamloops") else "no",
+                notes=dict(r["notes"]),
+                n_raw=0,
+            )
             by[norm] = row
         else:
             for v in variants:
@@ -1666,7 +2111,7 @@ def to_rows(raw: List[Rec], key: str) -> List[dict]:
     return rows
 
 
-def grade_noisy(key: str, rows: List[dict], ref: RefIndex) -> List[dict]:
+def grade_noisy(key: str, rows: list[dict], ref: RefIndex) -> list[dict]:
     """Assign conf=A/B/C to rows of an OCR-noisy source by comparing with the clean dictionaries."""
     out = []
     needs_gloss = key == "long1909"
@@ -1683,8 +2128,11 @@ def grade_noisy(key: str, rows: List[dict], ref: RefIndex) -> List[dict]:
             if key in ("rudiments1924", "rudiments1898"):
                 if len(known) == len(toks):
                     pass
-                elif (len(content_known) == 1 and len(toks) - len(known) <= 2
-                      and all(len(t) <= 3 for t in low if t not in known)):
+                elif (
+                    len(content_known) == 1
+                    and len(toks) - len(known) <= 2
+                    and all(len(t) <= 3 for t in low if t not in known)
+                ):
                     notes["ocr_gloss"] = gl
                     notes["gloss_cleaned"] = "unknown OCR tokens dropped"
                     gl = " ".join(known)
@@ -1736,9 +2184,9 @@ def grade_noisy(key: str, rows: List[dict], ref: RefIndex) -> List[dict]:
     return out
 
 
-def witness_upgrade(rows_by_src: Dict[str, List[dict]]) -> None:
+def witness_upgrade(rows_by_src: dict[str, list[dict]]) -> None:
     """Upgrade C rows that are independently read in another noisy source (skeleton + gloss agree) to B."""
-    idx: Dict[str, List[Tuple[str, dict]]] = defaultdict(list)
+    idx: dict[str, list[tuple[str, dict]]] = defaultdict(list)
     for key in NOISY_SOURCES:
         for r in rows_by_src.get(key, []):
             if r["_wf"]:
@@ -1762,7 +2210,7 @@ def witness_upgrade(rows_by_src: Dict[str, List[dict]]) -> None:
                     break
 
 
-def grade_clean(key: str, rows: List[dict], ref: RefIndex) -> List[dict]:
+def grade_clean(key: str, rows: list[dict], ref: RefIndex) -> list[dict]:
     """Grade a cleanly OCR'd dictionary against the *other* clean dictionaries (leave-one-out).
 
     A  headword (exact or phonetic skeleton) also found in another dictionary: the OCR reading is cross-checked
@@ -1808,7 +2256,7 @@ def keep_noisy(key: str, r: dict) -> bool:
 # --------------------------------------------------------------------------
 
 
-def run_parser(key: str, ctx: Ctx) -> List[Rec]:
+def run_parser(key: str, ctx: Ctx) -> list[Rec]:
     spec = SOURCES[key]
     if key in CTX_PARSERS:
         return CTX_PARSERS[key](ctx)
@@ -1817,9 +2265,22 @@ def run_parser(key: str, ctx: Ctx) -> List[Rec]:
 
 def finalize_note(r: dict) -> str:
     notes = dict(r["notes"])
-    order = ["conf", "validated", "near", "single_source", "type", "section", "ditto", "ocr", "unverified_gloss", "ocr_gloss", "gloss_cleaned",
-             "gloss_unverified", "gloss_state"]
-    ordered: Dict[str, object] = {}
+    order = [
+        "conf",
+        "validated",
+        "near",
+        "single_source",
+        "type",
+        "section",
+        "ditto",
+        "ocr",
+        "unverified_gloss",
+        "ocr_gloss",
+        "gloss_cleaned",
+        "gloss_unverified",
+        "gloss_state",
+    ]
+    ordered: dict[str, object] = {}
     for k in order:
         if k in notes:
             ordered[k] = notes.pop(k)
@@ -1830,11 +2291,11 @@ def finalize_note(r: dict) -> str:
     return note_str(ordered)
 
 
-def build_all(src_dir: Path, download: bool) -> Tuple[List[dict], Dict[str, dict]]:
-    ensure_sources(src_dir, download, list(SOURCES))          # also fetches sources that are documented but not parsed
+def build_all(src_dir: Path, download: bool) -> tuple[list[dict], dict[str, dict]]:
+    ensure_sources(src_dir, download, list(SOURCES))  # also fetches sources that are documented but not parsed
     ctx = Ctx(src_dir)
-    rows_by_src: Dict[str, List[dict]] = {}
-    info: Dict[str, dict] = {}
+    rows_by_src: dict[str, list[dict]] = {}
+    info: dict[str, dict] = {}
     for key in PARSED_SOURCES:
         raw = run_parser(key, ctx)
         rows = to_rows(raw, key)
@@ -1849,7 +2310,7 @@ def build_all(src_dir: Path, download: bool) -> Tuple[List[dict], Dict[str, dict
     for key in NOISY_SOURCES:
         rows_by_src[key] = grade_noisy(key, rows_by_src[key], ref)
     witness_upgrade(rows_by_src)
-    final: List[dict] = []
+    final: list[dict] = []
     for key in PARSED_SOURCES:
         kept = [r for r in rows_by_src[key] if key not in NOISY_SOURCES or keep_noisy(key, r)]
         info[key]["n_rows"] = len(kept)
@@ -1868,26 +2329,45 @@ def _tsv(v: str) -> str:
     return squash(str(v)).replace("\t", " ").replace("\\", "/")
 
 
-def write_lexicon(rows: List[dict], path: Path) -> None:
+def write_lexicon(rows: list[dict], path: Path) -> None:
     order = {k: i for i, k in enumerate(PARSED_SOURCES)}
     rows = sorted(rows, key=lambda r: (r["headword"], order[r["source_key"]]))
     with open(path, "w", encoding="utf-8", newline="") as fh:
         fh.write("\t".join(LEXICON_COLS) + "\n")
         for r in rows:
             cells = [
-                r["headword"], "|".join(_tsv(v).replace("|", "/") for v in r["variants"]), _tsv(r["gloss_en"]),
-                _tsv(r["gloss_fr"]), r["pos"], r["source_key"], r["source_page"], r["kamloops"], finalize_note(r),
+                r["headword"],
+                "|".join(_tsv(v).replace("|", "/") for v in r["variants"]),
+                _tsv(r["gloss_en"]),
+                _tsv(r["gloss_fr"]),
+                r["pos"],
+                r["source_key"],
+                r["source_page"],
+                r["kamloops"],
+                finalize_note(r),
             ]
             fh.write("\t".join(_tsv(c) for c in cells) + "\n")
 
 
-MERGED_COLS = ["headword", "n_sources", "sources", "kamloops", "best_conf", "variants", "gloss_en", "gloss_fr", "pos",
-               "skeleton", "skeleton_siblings", "notes"]
+MERGED_COLS = [
+    "headword",
+    "n_sources",
+    "sources",
+    "kamloops",
+    "best_conf",
+    "variants",
+    "gloss_en",
+    "gloss_fr",
+    "pos",
+    "skeleton",
+    "skeleton_siblings",
+    "notes",
+]
 
 
-def build_skel_index(headwords: Iterable[str]) -> Dict[str, set]:
+def build_skel_index(headwords: Iterable[str]) -> dict[str, set]:
     """skeleton -> single-token headwords, dropping uninformative skeletons (1 letter; 2 letters and > MAX_SKEL_CLUSTER members)."""
-    idx: Dict[str, set] = defaultdict(set)
+    idx: dict[str, set] = defaultdict(set)
     for h in headwords:
         sk = skeleton(h)
         if " " not in h and len(sk) >= 2:
@@ -1895,9 +2375,9 @@ def build_skel_index(headwords: Iterable[str]) -> Dict[str, set]:
     return {k: v for k, v in idx.items() if len(k) >= 3 or len(v) <= LX.MAX_SKEL_CLUSTER}
 
 
-def merge_rows(rows: List[dict]) -> List[dict]:
+def merge_rows(rows: list[dict]) -> list[dict]:
     order = {k: i for i, k in enumerate(PARSED_SOURCES)}
-    groups: Dict[str, List[dict]] = defaultdict(list)
+    groups: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
         groups[r["headword"]].append(r)
     skel_groups = build_skel_index(h for h in groups if any(r["_conf"] in ("A", "B") for r in groups[h]))
@@ -1913,22 +2393,22 @@ def merge_rows(rows: List[dict]) -> List[dict]:
         csrcs = [r["source_key"] for r in rs if r["_conf"] == "C" and r["source_key"] not in srcs]
         lj_good = any(r["source_key"] in LE_JEUNE for r in good)
         lj_c = any(r["source_key"] in LE_JEUNE for r in rs if r["_conf"] == "C")
-        vs: List[str] = []
+        vs: list[str] = []
         for r in rs:
             for v in r["variants"]:
                 if v not in vs:
                     vs.append(v)
-        glosses: List[str] = []
+        glosses: list[str] = []
         for r in good:
             for g in r["gloss_en"].split(" | "):
                 if g and g.lower() not in [x.lower() for x in glosses]:
                     glosses.append(g)
-        frs: List[str] = []
+        frs: list[str] = []
         for r in good:
             for g in r["gloss_fr"].split(" | "):
                 if g and g not in frs:
                     frs.append(g)
-        poss: List[str] = []
+        poss: list[str] = []
         for r in good:
             for pp in filter(None, r["pos"].split(",")):
                 if pp not in poss:
@@ -1940,17 +2420,28 @@ def merge_rows(rows: List[dict]) -> List[dict]:
             notes.append("unvalidated_candidates_in=" + "/".join(csrcs))
         if lj_c and not lj_good:
             notes.append("kamloops_candidate_only")
-        merged.append(dict(
-            headword=h, n_sources=len(srcs), sources="|".join(srcs), kamloops="yes" if lj_good else "no",
-            best_conf=best, variants="|".join(_tsv(v).replace("|", "/") for v in vs[:14]),
-            gloss_en=" | ".join(glosses[:6]), gloss_fr=" | ".join(frs[:3]), pos=",".join(poss),
-            skeleton=sk, skeleton_siblings="|".join(sibs[:10]), notes="; ".join(notes),
-            _rows=rs, _good=good,
-        ))
+        merged.append(
+            dict(
+                headword=h,
+                n_sources=len(srcs),
+                sources="|".join(srcs),
+                kamloops="yes" if lj_good else "no",
+                best_conf=best,
+                variants="|".join(_tsv(v).replace("|", "/") for v in vs[:14]),
+                gloss_en=" | ".join(glosses[:6]),
+                gloss_fr=" | ".join(frs[:3]),
+                pos=",".join(poss),
+                skeleton=sk,
+                skeleton_siblings="|".join(sibs[:10]),
+                notes="; ".join(notes),
+                _rows=rs,
+                _good=good,
+            )
+        )
     return merged
 
 
-def write_merged(merged: List[dict], path: Path) -> None:
+def write_merged(merged: list[dict], path: Path) -> None:
     with open(path, "w", encoding="utf-8", newline="") as fh:
         fh.write("\t".join(MERGED_COLS) + "\n")
         for m in merged:
@@ -1962,11 +2453,13 @@ def write_merged(merged: List[dict], path: Path) -> None:
 # --------------------------------------------------------------------------
 
 
-def compute_stats(rows: List[dict], merged: List[dict]) -> dict:
+def compute_stats(rows: list[dict], merged: list[dict]) -> dict:
     st: dict = {}
     st["rows"] = len(rows)
     st["rows_by_source"] = Counter(r["source_key"] for r in rows)
-    st["rows_by_source_conf"] = {k: dict(Counter(r["_conf"] for r in rows if r["source_key"] == k)) for k in PARSED_SOURCES}
+    st["rows_by_source_conf"] = {
+        k: dict(Counter(r["_conf"] for r in rows if r["source_key"] == k)) for k in PARSED_SOURCES
+    }
     st["merged_headwords"] = len(merged)
     ab = [m for m in merged if m["n_sources"] >= 1]
     st["merged_headwords_AB"] = len(ab)
@@ -1976,56 +2469,77 @@ def compute_stats(rows: List[dict], merged: List[dict]) -> dict:
     keys = PARSED_SOURCES
     sets = {k: {m["headword"] for m in ab if k in m["sources"].split("|")} for k in keys}
     st["distinct_AB_by_source"] = {k: len(sets[k]) for k in keys}
-    st["pair_overlap_exact"] = {(a, b): len(sets[a] & sets[b]) for i, a in enumerate(keys) for b in keys[i + 1:]}
+    st["pair_overlap_exact"] = {(a, b): len(sets[a] & sets[b]) for i, a in enumerate(keys) for b in keys[i + 1 :]}
     # skeleton-level
     sidx = build_skel_index(m["headword"] for m in ab)
 
     def _sk(h):
         sk = skeleton(h)
         return sk if (" " not in h and sk in sidx) else None
+
     def _key(h):
-        return _sk(h) or ("h:" + h)           # skeleton when informative, else the headword itself
+        return _sk(h) or ("h:" + h)  # skeleton when informative, else the headword itself
+
     sk_sets = {k: {_key(h) for h in sets[k]} for k in keys}
-    st["pair_overlap_skeleton"] = {(a, b): len(sk_sets[a] & sk_sets[b]) for i, a in enumerate(keys) for b in keys[i + 1:]}
+    st["pair_overlap_skeleton"] = {
+        (a, b): len(sk_sets[a] & sk_sets[b]) for i, a in enumerate(keys) for b in keys[i + 1 :]
+    }
     lj = {m["headword"] for m in ab if m["kamloops"] == "yes"}
     non_lj_heads = {m["headword"] for m in ab if any(s not in LE_JEUNE for s in m["sources"].split("|"))}
     non_lj_sk = {_sk(h) for h in non_lj_heads if _sk(h)}
     st["kamloops_headwords"] = len(lj)
     st["kamloops_only_exact"] = len([h for h in lj if h not in non_lj_heads])
-    st["kamloops_only_skeleton"] = len([h for h in lj if h not in non_lj_heads and (_sk(h) is None or _sk(h) not in non_lj_sk)])
+    st["kamloops_only_skeleton"] = len(
+        [h for h in lj if h not in non_lj_heads and (_sk(h) is None or _sk(h) not in non_lj_sk)]
+    )
     st["kamloops_also_elsewhere_exact"] = len([h for h in lj if h in non_lj_heads])
     lj1 = [h for h in lj if " " not in h]
     st["kamloops_single_word"] = len(lj1)
     st["kamloops_single_only_exact"] = len([h for h in lj1 if h not in non_lj_heads])
-    st["kamloops_single_only_skeleton"] = len([h for h in lj1 if h not in non_lj_heads and (_sk(h) is None or _sk(h) not in non_lj_sk)])
+    st["kamloops_single_only_skeleton"] = len(
+        [h for h in lj1 if h not in non_lj_heads and (_sk(h) is None or _sk(h) not in non_lj_sk)]
+    )
     ljc = {m["headword"] for m in merged if any(r["source_key"] in LE_JEUNE for r in m["_rows"])}
     st["kamloops_incl_C"] = len(ljc)
     # skeleton-level clusters over all A/B headwords
-    cl: Dict[str, set] = defaultdict(set)
+    cl: dict[str, set] = defaultdict(set)
     for m in ab:
         if _sk(m["headword"]):
             cl[m["skeleton"]].add(m["headword"])
     st["skeleton_clusters"] = len(cl)
     st["skeleton_clusters_multi"] = sum(1 for v in cl.values() if len(v) > 1)
     srcs_by_head = {m["headword"]: set(m["sources"].split("|")) for m in ab}
-    st["skeleton_clusters_by_nsources"] = Counter(
-        len(set().union(*[srcs_by_head[h] for h in v])) for v in cl.values())
+    st["skeleton_clusters_by_nsources"] = Counter(len(set().union(*[srcs_by_head[h] for h in v])) for v in cl.values())
     return st
 
 
-def print_stats(st: dict, info: Dict[str, dict]) -> None:
+def print_stats(st: dict, info: dict[str, dict]) -> None:
     print("rows (headword x source):", st["rows"])
     for k in PARSED_SOURCES:
-        print(f"  {k:14s} raw={info[k]['n_raw']:5d} rows={st['rows_by_source'].get(k, 0):5d} conf={st['rows_by_source_conf'][k]}")
+        print(
+            f"  {k:14s} raw={info[k]['n_raw']:5d} rows={st['rows_by_source'].get(k, 0):5d} conf={st['rows_by_source_conf'][k]}"
+        )
     print("merged headwords (all conf):", st["merged_headwords"], " with >=1 A/B source:", st["merged_headwords_AB"])
     print("headwords by number of A/B sources:", dict(sorted(st["shared_exact"].items())))
     print("distinct A/B headwords by source:", st["distinct_AB_by_source"])
-    print("Kamloops (Le Jeune A/B) headwords:", st["kamloops_headwords"],
-          "| only in Le Jeune (exact):", st["kamloops_only_exact"],
-          "| only in Le Jeune (no skeleton sibling elsewhere):", st["kamloops_only_skeleton"])
-    print("  single-word Le Jeune headwords:", st["kamloops_single_word"], "| only in Le Jeune (exact):",
-          st["kamloops_single_only_exact"], "| no skeleton sibling elsewhere:", st["kamloops_single_only_skeleton"],
-          "| incl. unvalidated C rows (all Le Jeune headwords):", st["kamloops_incl_C"])
+    print(
+        "Kamloops (Le Jeune A/B) headwords:",
+        st["kamloops_headwords"],
+        "| only in Le Jeune (exact):",
+        st["kamloops_only_exact"],
+        "| only in Le Jeune (no skeleton sibling elsewhere):",
+        st["kamloops_only_skeleton"],
+    )
+    print(
+        "  single-word Le Jeune headwords:",
+        st["kamloops_single_word"],
+        "| only in Le Jeune (exact):",
+        st["kamloops_single_only_exact"],
+        "| no skeleton sibling elsewhere:",
+        st["kamloops_single_only_skeleton"],
+        "| incl. unvalidated C rows (all Le Jeune headwords):",
+        st["kamloops_incl_C"],
+    )
     print("skeleton clusters:", st["skeleton_clusters"], "multi-spelling clusters:", st["skeleton_clusters_multi"])
     print("skeleton clusters by number of sources:", dict(sorted(st["skeleton_clusters_by_nsources"].items())))
 
@@ -2050,41 +2564,48 @@ PARSE_QUALITY = {
         "against the cleanly OCR'd dictionaries; C rows keep the as-read spelling and are excluded by default. Glosses "
         "are kept only if every token is a known English word, otherwise the raw OCR gloss is stored in notes "
         "(ocr_gloss=). Shorthand-only material (mamook compounds, lessons) is not extracted. Page numbers are not "
-        "recoverable from the OCR; notes carry section=."),
+        "recoverable from the OCR; notes carry section=."
+    ),
     "practical1886": (
         "Printed two-column vocabulary read with a layout-aware column splitter on the djvu word coordinates. Entries "
         "fused on one OCR line are split at 'Capitalized head,' boundaries; ditto marks are expanded to 'Mamook'. "
         "Gloss OCR errors are NOT corrected (e.g. 'beet' for 'beef'); the numbers table is read English-first and glosses "
-        "are assigned in fixed order. source_page is the printed page (xml index minus 2, INFERRED)."),
+        "are assigned in fixed order. source_page is the printed page (xml index minus 2, INFERRED)."
+    ),
     "rudiments1898": (
         "Printed vocabulary (pages 7-10 of the 43-page booklet), read as two columns from the djvu word coordinates; "
         "margin noise left of the headword column is discarded. Each line is 'headword, shorthand-glyph noise, gloss': "
         "the gloss is the run of alphabetic words at the end of the line, then reduced to verified English words "
         "(raw reading kept in notes as ocr_gloss=). OCR errors in headwords remain (e.g. 'Athe', 'eskKom'); such rows "
-        "grade B/C. The English-first word list on page 9 is skipped. Page numbers are the printed page (xml index, INFERRED)."),
+        "grade B/C. The English-first word list on page 9 is skipped. Page numbers are the printed page (xml index, INFERRED)."
+    ),
     "vocab1892": "Not parsed: the OCR holds only English words and shorthand-glyph noise (Chinook given in phonography).",
     "gibbs1863": (
         "Clean OCR; Part I Chinook-English only. Etymology brackets stripped from glosses (kept as origin= in notes). "
-        "Page numbers come from running heads and may be off by one near plates."),
+        "Page numbers come from running heads and may be off by one near plates."
+    ),
     "hibben1889": "Clean OCR; abridged Gibbs, so it is not an independent witness for Gibbs's entries.",
     "shaw1909": (
         "Clean OCR; main lexicon plus supplemental vocabulary. Origin tags (C/E/F/N/S/J) kept as origin= in notes; "
-        "a few lost opening brackets are repaired by a fallback."),
+        "a few lost opening brackets are repaired by a fallback."
+    ),
     "gill1909": "Clean OCR; Chinook-English part only. Trailing dots on headwords stripped.",
     "gill1887": "Clean OCR; Chinook-English part only; a little running-head leakage may remain in glosses.",
     "demers1871": (
         "Dictionary pages read as two columns. Ditto marks expand to the previous headword. Entry splitting relies on "
         "'Capitalized head,' boundaries so capitalised words inside glosses (Bible, Indian) can create spurious rows; "
-        "these usually grade C and are dropped unless they carry a gloss. Graded A/B/C against the clean dictionaries."),
+        "these usually grade C and are dropped unless they carry a gloss. Graded A/B/C against the clean dictionaries."
+    ),
     "long1909": (
         "OCR emits a block of headwords followed by a block of glosses; pairs are formed only when both blocks have "
         "the same number of lines, so coverage is partial (see parse_info). A pair is trusted (A) only if the headword "
         "is attested in a clean dictionary AND the glosses overlap; otherwise the gloss is moved to notes "
-        "(unverified_gloss=). The English-Chinook half is not used."),
+        "(unverified_gloss=). The English-Chinook half is not used."
+    ),
 }
 
 
-def write_sources_yaml(path: Path, src_dir: Path, info: Dict[str, dict], rows: List[dict]) -> None:
+def write_sources_yaml(path: Path, src_dir: Path, info: dict[str, dict], rows: list[dict]) -> None:
     lines = [
         "# Generated by scripts/build_lexicon.py - do not edit by hand.",
         "# One entry per source dictionary.  entry_count = rows in lexicon.tsv (headword x source);",
@@ -2116,7 +2637,7 @@ def write_sources_yaml(path: Path, src_dir: Path, info: Dict[str, dict], rows: L
         lines.append(f"    entry_count: {len(rr)}")
         if rr:
             cc = Counter(r["_conf"] for r in rr)
-            lines.append("    conf_counts: {" + ", ".join(f"{c}: {cc.get(c, 0)}" for c in 'ABC') + "}")
+            lines.append("    conf_counts: {" + ", ".join(f"{c}: {cc.get(c, 0)}" for c in "ABC") + "}")
             lines.append(f"    raw_candidates: {info.get(key, {}).get('n_raw', 0)}")
         if key in PARSE_INFO:
             lines.append("    parse_info: {" + ", ".join(f"{k}: {v}" for k, v in PARSE_INFO[key].items()) + "}")
@@ -2129,14 +2650,22 @@ def write_sources_yaml(path: Path, src_dir: Path, info: Dict[str, dict], rows: L
 # --------------------------------------------------------------------------
 
 
-EXPECTED_MIN_ROWS = {      # ~75% of the counts obtained on the archive.org OCR texts of 2026-10; catches a changed OCR text
-    "rudiments1924": 240, "rudiments1898": 90, "practical1886": 240, "gibbs1863": 340, "hibben1889": 320,
-    "shaw1909": 360, "gill1909": 430, "gill1887": 400, "demers1871": 270, "long1909": 160,
+EXPECTED_MIN_ROWS = {  # ~75% of the counts obtained on the archive.org OCR texts of 2026-10; catches a changed OCR text
+    "rudiments1924": 240,
+    "rudiments1898": 90,
+    "practical1886": 240,
+    "gibbs1863": 340,
+    "hibben1889": 320,
+    "shaw1909": 360,
+    "gill1909": 430,
+    "gill1887": 400,
+    "demers1871": 270,
+    "long1909": 160,
 }
 MUST_HAVE = ["mamook", "kloshe", "klootchman", "siwash", "wawa", "tilikum", "potlatch", "skookum"]
 
 
-def sanity_check(rows: List[dict], merged: List[dict]) -> List[str]:
+def sanity_check(rows: list[dict], merged: list[dict]) -> list[str]:
     """Return a list of human-readable problems (empty = fine)."""
     problems = []
     cnt = Counter(r["source_key"] for r in rows)
@@ -2150,7 +2679,7 @@ def sanity_check(rows: List[dict], merged: List[dict]) -> List[str]:
     return problems
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--src-dir", type=Path, default=DEFAULT_SRC, help="cache directory for archive.org texts")
     ap.add_argument("--out-dir", type=Path, default=OUT_DIR)

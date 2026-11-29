@@ -4,6 +4,7 @@ A word image is binarized (Otsu), its median stroke width is estimated from the 
 the skeleton, and it is rescaled so that strokes are `target_sw` pixels wide. It is then placed, vertically
 centred, on a white canvas of height `height` (shrunk further only if it would not fit).
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -40,8 +41,15 @@ def stretch_contrast(im: Image.Image) -> Image.Image:
     return Image.fromarray(out.astype(np.uint8))
 
 
-def normalize(im: Image.Image, *, height: int = 64, target_sw: float = 3.0, max_w: int = 640,
-              sw: float | None = None, scale: float = 1.0) -> Image.Image:
+def normalize(
+    im: Image.Image,
+    *,
+    height: int = 64,
+    target_sw: float = 3.0,
+    max_w: int = 640,
+    sw: float | None = None,
+    scale: float = 1.0,
+) -> Image.Image:
     """`scale` multiplies the stroke-width scaling; use it to calibrate a source whose ratio of stroke length to
     pen width differs from the synthetic fonts (see htr/calibrate.py)."""
     g = np.asarray(im.convert("L"))
@@ -52,7 +60,7 @@ def normalize(im: Image.Image, *, height: int = 64, target_sw: float = 3.0, max_
         f = (height - 4) / h
         w, h = max(1, round(w * f)), height - 4
     w = min(w, max_w)
-    small = im.convert("L").resize((w, h), Image.LANCZOS)
+    small = im.convert("L").resize((w, h), Image.Resampling.LANCZOS)
     canvas = Image.new("L", (max(w + 8, 16), height), 255)
     canvas.paste(small, (4, (height - h) // 2))
     return canvas
@@ -72,7 +80,7 @@ def rescale(a: np.ndarray, mult: float, height: int = 64, max_w: int = 640) -> n
         f = (height - 4) / h
         w, h = max(1, round(w * f)), height - 4
     w = min(w, max_w)
-    small = crop.resize((w, h), Image.BILINEAR)
+    small = crop.resize((w, h), Image.Resampling.BILINEAR)
     canvas = Image.new("L", (max(w + 8, 16), height), 255)
     canvas.paste(small, (4, (height - h) // 2))
     return np.asarray(canvas)

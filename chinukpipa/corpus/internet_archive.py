@@ -29,8 +29,8 @@ import json
 import logging
 import sys
 import urllib.parse
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Iterable, Sequence
 
 from .polite import HttpError, PoliteSession
 
@@ -52,7 +52,17 @@ KINDS = {
 
 def search(session: PoliteSession, query: str, *, rows: int = 200) -> list[dict]:
     """Run an ``advancedsearch`` query; returns the matching docs."""
-    fields = ["identifier", "title", "creator", "year", "language", "collection", "imagecount", "publisher", "mediatype"]
+    fields = [
+        "identifier",
+        "title",
+        "creator",
+        "year",
+        "language",
+        "collection",
+        "imagecount",
+        "publisher",
+        "mediatype",
+    ]
     params = [("q", query)] + [("fl[]", f) for f in fields] + [("rows", str(rows)), ("output", "json")]
     url = f"{API}/advancedsearch.php?" + urllib.parse.urlencode(params)
     return session.get(url).json()["response"]["docs"]
@@ -78,7 +88,7 @@ def select_files(meta: dict, kinds: Sequence[str]) -> list[dict]:
 
 
 def _md5(path: Path) -> str:
-    h = hashlib.md5()  # noqa: S324 - IA publishes MD5s; used for integrity only
+    h = hashlib.md5(usedforsecurity=False)  # IA publishes MD5s; checked for integrity, not security
     with path.open("rb") as fh:
         for block in iter(lambda: fh.read(1 << 20), b""):
             h.update(block)
@@ -156,7 +166,9 @@ def download_item(session: PoliteSession, identifier: str, dest: Path, kinds: Se
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="python -m chinukpipa.corpus.internet_archive", description=__doc__.split("\n\n")[0])
+    p = argparse.ArgumentParser(
+        prog="python -m chinukpipa.corpus.internet_archive", description=__doc__.split("\n\n")[0]
+    )
     p.add_argument("-v", "--verbose", action="store_true")
     p.add_argument("--min-interval", type=float, default=1.0)
     p.add_argument("--contact", help="contact address for the User-Agent (or $CHINUKPIPA_CONTACT)")

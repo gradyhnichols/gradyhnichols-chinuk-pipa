@@ -12,6 +12,7 @@ keep the readings, point to the target item, and record the transform as a `pers
 `--offset` maps a source page index to the target page index (`--page-map` lists exceptions). Rows whose
 refined match is weak are dropped.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -24,6 +25,7 @@ from PIL import Image
 
 from chinukpipa.gt.make_crops import apply_frame
 from chinukpipa.gt.vocab_pages import load_ia_page
+from chinukpipa.jsonio import read_jsonl
 
 
 def _norm(a: np.ndarray) -> np.ndarray:
@@ -48,8 +50,8 @@ def page_homography(src: Image.Image, dst: Image.Image, scale: float = 0.5):
     good = [a for a, b in (p for p in m if len(p) == 2) if a.distance < 0.8 * b.distance]
     if len(good) < 20:
         return None, len(good)
-    ps = np.float32([ks[g.queryIdx].pt for g in good]) / scale
-    pd = np.float32([kd[g.trainIdx].pt for g in good]) / scale
+    ps = np.array([ks[g.queryIdx].pt for g in good], dtype=np.float32) / scale
+    pd = np.array([kd[g.trainIdx].pt for g in good], dtype=np.float32) / scale
     H, inl = cv2.findHomography(ps, pd, cv2.RANSAC, 6.0)
     return H, int(inl.sum()) if inl is not None else 0
 
@@ -65,7 +67,7 @@ def refine_box(src_f: np.ndarray, dst_f: np.ndarray, bb, search: int = 40):
     x0, y0, x1, y1 = bb
     tpl = src_f[y0:y1, x0:x1]
     X0, Y0 = max(0, x0 - search), max(0, y0 - search)
-    win = dst_f[Y0:y1 + search, X0:x1 + search]
+    win = dst_f[Y0 : y1 + search, X0 : x1 + search]
     if tpl.size == 0 or win.shape[0] < tpl.shape[0] or win.shape[1] < tpl.shape[1]:
         return bb, 0.0
     r = cv2.matchTemplate(win, tpl, cv2.TM_CCOEFF_NORMED)
@@ -86,7 +88,7 @@ def main():
     ap.add_argument("--min-score", type=float, default=0.5)
     ap.add_argument("--pages", help="comma-separated source page indices (default: all annotated)")
     a = ap.parse_args()
-    rows = [json.loads(l) for l in open(a.jsonl, encoding="utf-8")]
+    rows = read_jsonl(a.jsonl)
     rows = [r for r in rows if r["ia_item"] == a.source]
     pages = sorted({r["page_index"] for r in rows})
     if a.pages:
@@ -101,7 +103,7 @@ def main():
         for r in rows:
             if r["page_index"] == p:
                 by_frame.setdefault(json.dumps(r["frame"], sort_keys=True), []).append(r)
-        for fkey, frs in by_frame.items():
+        for _fkey, frs in by_frame.items():
             src = apply_frame(raw_src, frs[0]["frame"])
             H, ninl = page_homography(src, dst)
             if H is None or ninl < 40:
