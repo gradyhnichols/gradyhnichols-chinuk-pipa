@@ -6,6 +6,9 @@ follow [Semantic Versioning](https://semver.org/) (0.x: anything may still chang
 ## [0.4.1] - unreleased
 
 ### Fixed
+- **Look-alike test leak, measured.** Retrained on the five word splits after the fix: mean first choice
+  68.5% → 65.3% (−3.1 points, pooled McNemar p = 0.11), top five 86.5% → 87.4% (+0.9). See
+  `results/fix_2026-11/summary.md`.
 - **Look-alike test leak.** Real training rows whose sign tokens equal a held-out test word's tokens (the same
   word under another Roman spelling) are now dropped from training: 23 of 472 test words (5%) on the 1892 and
   1898 lists, 40 (8%) with the 1924 book. Test sets are unchanged, so old and new results compare word by word.

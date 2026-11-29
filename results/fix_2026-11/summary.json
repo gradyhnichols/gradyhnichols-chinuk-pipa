@@ -1,0 +1,1168 @@
+{
+ "what": "v0.4.1 retrain after the look-alike leak fix vs results/cv_rules_v2 base (same word splits v0-v4)",
+ "config": "--real-train-weight 0.4 --epochs 15 --bs 64 --lr 2e-3 --steps-per-epoch 1000 --real-scales LJ1892=0.5,LJ1898=1.0 --scale-aug 0.3 --seed 0; eval --tta 0.85,1,1.2",
+ "mean": {
+  "base_top1": 0.6846191804848908,
+  "fix_top1": 0.6532817190910792,
+  "base_top5": 0.8652823610891854,
+  "fix_top5": 0.8744385010956353,
+  "d_top1": -0.03133746139381159,
+  "d_top5": 0.009156140006449731
+ },
+ "sd": {
+  "fix_top1": 0.03459688016360051,
+  "fix_top5": 0.02646875925643046,
+  "d_top1": 0.043937320635752244,
+  "d_top5": 0.03889376418784636
+ },
+ "pooled_discordant": {
+  "lexicon_top1": {
+   "only_base": 46,
+   "only_fix": 31,
+   "p": 0.11001559898513336
+  },
+  "lexicon_top5": {
+   "only_base": 12,
+   "only_fix": 17,
+   "p": 0.45825831964612007
+  }
+ },
+ "per_split": [
+  {
+   "split": "v0",
+   "n": 85,
+   "n_paired": 85,
+   "base_top1": 0.6352941176470588,
+   "fix_top1": 0.6588235294117647,
+   "base_top5": 0.8235294117647058,
+   "fix_top5": 0.8352941176470589,
+   "d_top1": 0.02352941176470591,
+   "d_top5": 0.01176470588235301,
+   "mcnemar": {
+    "lexicon_top1": {
+     "a": 54,
+     "b": 56,
+     "only_a": 8,
+     "only_b": 10,
+     "p": 0.8145294189453125
+    },
+    "lexicon_top5": {
+     "a": 70,
+     "b": 71,
+     "only_a": 3,
+     "only_b": 4,
+     "p": 1.0
+    },
+    "exact": {
+     "a": 31,
+     "b": 22,
+     "only_a": 12,
+     "only_b": 3,
+     "p": 0.03515625
+    }
+   },
+   "provenance_eval": {
+    "git": {
+     "commit": "1a6b897ce192d0cf3afa762b6637a41203d132bf",
+     "branch": "msi-sync-2026-11-28",
+     "dirty": false
+    },
+    "python": "3.12.10",
+    "packages": {
+     "torch": "2.14.1+cu126",
+     "numpy": "2.5.2",
+     "scipy": "1.18.1",
+     "scikit-image": "0.26.0",
+     "pillow": "12.3.0",
+     "opencv-python-headless": "5.0.0.93",
+     "uharfbuzz": "0.56.3",
+     "fonttools": "4.66.1"
+    },
+    "data": {
+     "data/gt/vocab_annotations.jsonl": {
+      "sha256": "6207ab350d19241c2f382fdd3477bc7eeb8a047aae1355efd05093764583a493",
+      "bytes": 300180
+     },
+     "data/gt/copy_annotations.jsonl": {
+      "sha256": "c2b6f3ae68ee0e0b5afd129eeaf08b75ab2be54ed5c2813394e5c43344397908",
+      "bytes": 220079
+     },
+     "runs/fix_0/model.pt": {
+      "sha256": "c796ecd0679213db0d41ea0ffeae9f82c444c820bdb332093bc32a739103e620",
+      "bytes": 10878164
+     },
+     "data/lexicon/lexicon_merged.tsv": {
+      "sha256": "71c5414ea28f2837ccd2ec70c66d6504b025ef68d307ee43ee637706660b5275",
+      "bytes": 227546
+     }
+    }
+   },
+   "provenance_train": {
+    "git": {
+     "commit": "1a6b897ce192d0cf3afa762b6637a41203d132bf",
+     "branch": "msi-sync-2026-11-28",
+     "dirty": false
+    },
+    "python": "3.12.10",
+    "packages": {
+     "torch": "2.14.1+cu126",
+     "numpy": "2.5.2",
+     "scipy": "1.18.1",
+     "scikit-image": "0.26.0",
+     "pillow": "12.3.0",
+     "opencv-python-headless": "5.0.0.93",
+     "uharfbuzz": "0.56.3",
+     "fonttools": "4.66.1"
+    },
+    "data": {
+     "data/gt/vocab_annotations.jsonl": {
+      "sha256": "6207ab350d19241c2f382fdd3477bc7eeb8a047aae1355efd05093764583a493",
+      "bytes": 300180
+     },
+     "data/gt/copy_annotations.jsonl": {
+      "sha256": "c2b6f3ae68ee0e0b5afd129eeaf08b75ab2be54ed5c2813394e5c43344397908",
+      "bytes": 220079
+     },
+     "../chinuk-pipa\\synth2\\part0\\labels.tsv": {
+      "sha256": "0c49d77d79e7750b454d563a5f51945f63d479fc437b9c6c2779a95f51229e96",
+      "bytes": 314698
+     },
+     "../chinuk-pipa\\synth2\\part1\\labels.tsv": {
+      "sha256": "49afddc59c6b3b0a5bcad6dfeedbee03b538d9cab642a788ac92535aef42b1db",
+      "bytes": 315535
+     },
+     "../chinuk-pipa\\synth2\\part2\\labels.tsv": {
+      "sha256": "d9747cb9392d3754372d484d74adc7fb2d9d142b0de127c59831f8cbe52dc338",
+      "bytes": 315104
+     },
+     "../chinuk-pipa\\synth2\\part3\\labels.tsv": {
+      "sha256": "0d2f001e69a468a1e740c988b81ec13f4b31d80fd519fa1f5efed418e04883ba",
+      "bytes": 315805
+     },
+     "../chinuk-pipa\\synth2\\part4\\labels.tsv": {
+      "sha256": "4d38173582e90abadf115eb0d201938a511be833bc67e921b1bad70031db485a",
+      "bytes": 315377
+     },
+     "../chinuk-pipa\\synth2\\part5\\labels.tsv": {
+      "sha256": "a582a82ba84d7a1699dc0a38822fa9ab647860f48d2efe6af7c9484af024a84c",
+      "bytes": 315750
+     },
+     "../chinuk-pipa\\synth2\\part6\\labels.tsv": {
+      "sha256": "84622b0a0fd87d43d468971bc9103802818c5cf5e697661918a981b96d312f48",
+      "bytes": 315196
+     },
+     "../chinuk-pipa\\synth2\\part7\\labels.tsv": {
+      "sha256": "a94d8238390fa922b1107eedc986eedf7fb9d40974c3b4cee744c0d632f7b6c4",
+      "bytes": 315617
+     },
+     "../chinuk-pipa\\synth3\\part0\\labels.tsv": {
+      "sha256": "f2a6b62b5423776e54eea18899ad5224f6fdcdb87ac8d6184611007487de14c6",
+      "bytes": 305011
+     },
+     "../chinuk-pipa\\synth3\\part1\\labels.tsv": {
+      "sha256": "9656a0f242e2a76cf8ef19ee0f44fe1952ad98406b21588f06ada0c25bb97dc9",
+      "bytes": 305843
+     },
+     "../chinuk-pipa\\synth3\\part10\\labels.tsv": {
+      "sha256": "67ecc6c289f97197ee056e789914394314d9dda0f16186f44c5bc2858d273e49",
+      "bytes": 316030
+     },
+     "../chinuk-pipa\\synth3\\part11\\labels.tsv": {
+      "sha256": "7134519af5e3d4fb2b82890484098d73d7737beda042f13fa5b7a3503914f767",
+      "bytes": 314538
+     },
+     "../chinuk-pipa\\synth3\\part12\\labels.tsv": {
+      "sha256": "ea71b426f91d3307452e1f63833aa29b152abadfd69a72ec6c895f94e796b339",
+      "bytes": 314735
+     },
+     "../chinuk-pipa\\synth3\\part13\\labels.tsv": {
+      "sha256": "9a3c0bca171592334d3fc13980f078dcdf1c1c7679e3f26bc811e3545cda2eb9",
+      "bytes": 314438
+     },
+     "../chinuk-pipa\\synth3\\part14\\labels.tsv": {
+      "sha256": "1da973bfa8832141560611841425b2894949fd3f67a2360c1946e61875ac0764",
+      "bytes": 304709
+     },
+     "../chinuk-pipa\\synth3\\part15\\labels.tsv": {
+      "sha256": "2e2ccc0388eca0343f7dbb70376cd8cd190348719d22f8e231a66132a691d764",
+      "bytes": 304542
+     },
+     "../chinuk-pipa\\synth3\\part2\\labels.tsv": {
+      "sha256": "e0358ae0f9ddd8e0cc98cfb1e941f658a99f205ee8c0366bc40ad004e19ee1d8",
+      "bytes": 304955
+     },
+     "../chinuk-pipa\\synth3\\part3\\labels.tsv": {
+      "sha256": "5d06b90a70d9bf9483739ebe72b16d510657992e6a15a0057e21a605925aaaa1",
+      "bytes": 304980
+     },
+     "../chinuk-pipa\\synth3\\part4\\labels.tsv": {
+      "sha256": "09a41fb7ca84de7c764249d02d1c377d69dfd2a1b38b45b428443bf5373ae7c0",
+      "bytes": 304627
+     },
+     "../chinuk-pipa\\synth3\\part5\\labels.tsv": {
+      "sha256": "20a4533bc81c7277a467efdd9cb7b3d46664c0ccb8801db616be249666d73d82",
+      "bytes": 305670
+     },
+     "../chinuk-pipa\\synth3\\part6\\labels.tsv": {
+      "sha256": "7b74be896df56b9cc6ec3effdbf3dca9c2dfe7ebe485361abc0f983799b0317c",
+      "bytes": 314476
+     },
+     "../chinuk-pipa\\synth3\\part7\\labels.tsv": {
+      "sha256": "ebf057bc94b26a5b1cad795a7448505505c5a0fb1d721edae47910d4ceb7be2f",
+      "bytes": 315201
+     },
+     "../chinuk-pipa\\synth3\\part8\\labels.tsv": {
+      "sha256": "59fb9948354dff94800ae828604158b118d7127ecff0cc4344835e9ced4b5b58",
+      "bytes": 315290
+     },
+     "../chinuk-pipa\\synth3\\part9\\labels.tsv": {
+      "sha256": "d23037dc72f942038fe6499e3ab6831d7646dde6e8fb35423d1c6f2392dca3d7",
+      "bytes": 315828
+     },
+     "../chinuk-pipa\\synth\\part0\\labels.tsv": {
+      "sha256": "79555310e57d6282b80d675e44e918737b5e9a8a4cc6ac19fe286e4e21469514",
+      "bytes": 315507
+     },
+     "../chinuk-pipa\\synth\\part1\\labels.tsv": {
+      "sha256": "8127eb02516cfd5e2a85f073778c84fde6eea797cd0d0b6140c69c642858e637",
+      "bytes": 316520
+     },
+     "../chinuk-pipa\\synth\\part2\\labels.tsv": {
+      "sha256": "af864ac41c576850cea760ae23aa4744dca54ae653507592754c6f2c5c196d7e",
+      "bytes": 316894
+     },
+     "../chinuk-pipa\\synth\\part3\\labels.tsv": {
+      "sha256": "ac72f6347533a207df99613e659b66325ecaeb6535d0dd24e6951629749e8058",
+      "bytes": 315647
+     },
+     "../chinuk-pipa\\synth\\part4\\labels.tsv": {
+      "sha256": "bf3d4acde8344b3980d4aecfec4829df1cc84a143bbba8978f64f6a8043c2902",
+      "bytes": 316045
+     },
+     "../chinuk-pipa\\synth\\part5\\labels.tsv": {
+      "sha256": "ac7034dedf15fd63471b06ba4eac570f4e7a9ec2ca3e7191458485e7ce984bc9",
+      "bytes": 315832
+     },
+     "../chinuk-pipa\\synth\\part6\\labels.tsv": {
+      "sha256": "afbbe6e006584b935af3770b31093a7334e1cb6c44b37d6007b827698f872093",
+      "bytes": 316494
+     },
+     "../chinuk-pipa\\synth\\part7\\labels.tsv": {
+      "sha256": "9a658e58d98150f39629e3dd0dc6fd30fcbb6fdf2d83fda8428c1c7c567e898a",
+      "bytes": 316942
+     }
+    },
+    "device": "NVIDIA GeForce RTX 4070 Laptop GPU"
+   }
+  },
+  {
+   "split": "v1",
+   "n": 93,
+   "n_paired": 93,
+   "base_top1": 0.7096774193548387,
+   "fix_top1": 0.6129032258064516,
+   "base_top5": 0.9139784946236559,
+   "fix_top5": 0.8709677419354839,
+   "d_top1": -0.09677419354838712,
+   "d_top5": -0.043010752688172005,
+   "mcnemar": {
+    "lexicon_top1": {
+     "a": 66,
+     "b": 57,
+     "only_a": 12,
+     "only_b": 3,
+     "p": 0.03515625
+    },
+    "lexicon_top5": {
+     "a": 85,
+     "b": 81,
+     "only_a": 4,
+     "only_b": 0,
+     "p": 0.125
+    },
+    "exact": {
+     "a": 22,
+     "b": 22,
+     "only_a": 7,
+     "only_b": 7,
+     "p": 1.0
+    }
+   },
+   "provenance_eval": {
+    "git": {
+     "commit": "1a6b897ce192d0cf3afa762b6637a41203d132bf",
+     "branch": "msi-sync-2026-11-28",
+     "dirty": false
+    },
+    "python": "3.12.10",
+    "packages": {
+     "torch": "2.14.1+cu126",
+     "numpy": "2.5.2",
+     "scipy": "1.18.1",
+     "scikit-image": "0.26.0",
+     "pillow": "12.3.0",
+     "opencv-python-headless": "5.0.0.93",
+     "uharfbuzz": "0.56.3",
+     "fonttools": "4.66.1"
+    },
+    "data": {
+     "data/gt/vocab_annotations.jsonl": {
+      "sha256": "6207ab350d19241c2f382fdd3477bc7eeb8a047aae1355efd05093764583a493",
+      "bytes": 300180
+     },
+     "data/gt/copy_annotations.jsonl": {
+      "sha256": "c2b6f3ae68ee0e0b5afd129eeaf08b75ab2be54ed5c2813394e5c43344397908",
+      "bytes": 220079
+     },
+     "runs/fix_1/model.pt": {
+      "sha256": "817381546bd8e236de1dd4f56e1b424e470828de96cb3d139a0eaa93f9e0f2b0",
+      "bytes": 10878164
+     },
+     "data/lexicon/lexicon_merged.tsv": {
+      "sha256": "71c5414ea28f2837ccd2ec70c66d6504b025ef68d307ee43ee637706660b5275",
+      "bytes": 227546
+     }
+    }
+   },
+   "provenance_train": {
+    "git": {
+     "commit": "1a6b897ce192d0cf3afa762b6637a41203d132bf",
+     "branch": "msi-sync-2026-11-28",
+     "dirty": false
+    },
+    "python": "3.12.10",
+    "packages": {
+     "torch": "2.14.1+cu126",
+     "numpy": "2.5.2",
+     "scipy": "1.18.1",
+     "scikit-image": "0.26.0",
+     "pillow": "12.3.0",
+     "opencv-python-headless": "5.0.0.93",
+     "uharfbuzz": "0.56.3",
+     "fonttools": "4.66.1"
+    },
+    "data": {
+     "data/gt/vocab_annotations.jsonl": {
+      "sha256": "6207ab350d19241c2f382fdd3477bc7eeb8a047aae1355efd05093764583a493",
+      "bytes": 300180
+     },
+     "data/gt/copy_annotations.jsonl": {
+      "sha256": "c2b6f3ae68ee0e0b5afd129eeaf08b75ab2be54ed5c2813394e5c43344397908",
+      "bytes": 220079
+     },
+     "../chinuk-pipa\\synth2\\part0\\labels.tsv": {
+      "sha256": "0c49d77d79e7750b454d563a5f51945f63d479fc437b9c6c2779a95f51229e96",
+      "bytes": 314698
+     },
+     "../chinuk-pipa\\synth2\\part1\\labels.tsv": {
+      "sha256": "49afddc59c6b3b0a5bcad6dfeedbee03b538d9cab642a788ac92535aef42b1db",
+      "bytes": 315535
+     },
+     "../chinuk-pipa\\synth2\\part2\\labels.tsv": {
+      "sha256": "d9747cb9392d3754372d484d74adc7fb2d9d142b0de127c59831f8cbe52dc338",
+      "bytes": 315104
+     },
+     "../chinuk-pipa\\synth2\\part3\\labels.tsv": {
+      "sha256": "0d2f001e69a468a1e740c988b81ec13f4b31d80fd519fa1f5efed418e04883ba",
+      "bytes": 315805
+     },
+     "../chinuk-pipa\\synth2\\part4\\labels.tsv": {
+      "sha256": "4d38173582e90abadf115eb0d201938a511be833bc67e921b1bad70031db485a",
+      "bytes": 315377
+     },
+     "../chinuk-pipa\\synth2\\part5\\labels.tsv": {
+      "sha256": "a582a82ba84d7a1699dc0a38822fa9ab647860f48d2efe6af7c9484af024a84c",
+      "bytes": 315750
+     },
+     "../chinuk-pipa\\synth2\\part6\\labels.tsv": {
+      "sha256": "84622b0a0fd87d43d468971bc9103802818c5cf5e697661918a981b96d312f48",
+      "bytes": 315196
+     },
+     "../chinuk-pipa\\synth2\\part7\\labels.tsv": {
+      "sha256": "a94d8238390fa922b1107eedc986eedf7fb9d40974c3b4cee744c0d632f7b6c4",
+      "bytes": 315617
+     },
+     "../chinuk-pipa\\synth3\\part0\\labels.tsv": {
+      "sha256": "f2a6b62b5423776e54eea18899ad5224f6fdcdb87ac8d6184611007487de14c6",
+      "bytes": 305011
+     },
+     "../chinuk-pipa\\synth3\\part1\\labels.tsv": {
+      "sha256": "9656a0f242e2a76cf8ef19ee0f44fe1952ad98406b21588f06ada0c25bb97dc9",
+      "bytes": 305843
+     },
+     "../chinuk-pipa\\synth3\\part10\\labels.tsv": {
+      "sha256": "67ecc6c289f97197ee056e789914394314d9dda0f16186f44c5bc2858d273e49",
+      "bytes": 316030
+     },
+     "../chinuk-pipa\\synth3\\part11\\labels.tsv": {
+      "sha256": "7134519af5e3d4fb2b82890484098d73d7737beda042f13fa5b7a3503914f767",
+      "bytes": 314538
+     },
+     "../chinuk-pipa\\synth3\\part12\\labels.tsv": {
+      "sha256": "ea71b426f91d3307452e1f63833aa29b152abadfd69a72ec6c895f94e796b339",
+      "bytes": 314735
+     },
+     "../chinuk-pipa\\synth3\\part13\\labels.tsv": {
+      "sha256": "9a3c0bca171592334d3fc13980f078dcdf1c1c7679e3f26bc811e3545cda2eb9",
+      "bytes": 314438
+     },
+     "../chinuk-pipa\\synth3\\part14\\labels.tsv": {
+      "sha256": "1da973bfa8832141560611841425b2894949fd3f67a2360c1946e61875ac0764",
+      "bytes": 304709
+     },
+     "../chinuk-pipa\\synth3\\part15\\labels.tsv": {
+      "sha256": "2e2ccc0388eca0343f7dbb70376cd8cd190348719d22f8e231a66132a691d764",
+      "bytes": 304542
+     },
+     "../chinuk-pipa\\synth3\\part2\\labels.tsv": {
+      "sha256": "e0358ae0f9ddd8e0cc98cfb1e941f658a99f205ee8c0366bc40ad004e19ee1d8",
+      "bytes": 304955
+     },
+     "../chinuk-pipa\\synth3\\part3\\labels.tsv": {
+      "sha256": "5d06b90a70d9bf9483739ebe72b16d510657992e6a15a0057e21a605925aaaa1",
+      "bytes": 304980
+     },
+     "../chinuk-pipa\\synth3\\part4\\labels.tsv": {
+      "sha256": "09a41fb7ca84de7c764249d02d1c377d69dfd2a1b38b45b428443bf5373ae7c0",
+      "bytes": 304627
+     },
+     "../chinuk-pipa\\synth3\\part5\\labels.tsv": {
+      "sha256": "20a4533bc81c7277a467efdd9cb7b3d46664c0ccb8801db616be249666d73d82",
+      "bytes": 305670
+     },
+     "../chinuk-pipa\\synth3\\part6\\labels.tsv": {
+      "sha256": "7b74be896df56b9cc6ec3effdbf3dca9c2dfe7ebe485361abc0f983799b0317c",
+      "bytes": 314476
+     },
+     "../chinuk-pipa\\synth3\\part7\\labels.tsv": {
+      "sha256": "ebf057bc94b26a5b1cad795a7448505505c5a0fb1d721edae47910d4ceb7be2f",
+      "bytes": 315201
+     },
+     "../chinuk-pipa\\synth3\\part8\\labels.tsv": {
+      "sha256": "59fb9948354dff94800ae828604158b118d7127ecff0cc4344835e9ced4b5b58",
+      "bytes": 315290
+     },
+     "../chinuk-pipa\\synth3\\part9\\labels.tsv": {
+      "sha256": "d23037dc72f942038fe6499e3ab6831d7646dde6e8fb35423d1c6f2392dca3d7",
+      "bytes": 315828
+     },
+     "../chinuk-pipa\\synth\\part0\\labels.tsv": {
+      "sha256": "79555310e57d6282b80d675e44e918737b5e9a8a4cc6ac19fe286e4e21469514",
+      "bytes": 315507
+     },
+     "../chinuk-pipa\\synth\\part1\\labels.tsv": {
+      "sha256": "8127eb02516cfd5e2a85f073778c84fde6eea797cd0d0b6140c69c642858e637",
+      "bytes": 316520
+     },
+     "../chinuk-pipa\\synth\\part2\\labels.tsv": {
+      "sha256": "af864ac41c576850cea760ae23aa4744dca54ae653507592754c6f2c5c196d7e",
+      "bytes": 316894
+     },
+     "../chinuk-pipa\\synth\\part3\\labels.tsv": {
+      "sha256": "ac72f6347533a207df99613e659b66325ecaeb6535d0dd24e6951629749e8058",
+      "bytes": 315647
+     },
+     "../chinuk-pipa\\synth\\part4\\labels.tsv": {
+      "sha256": "bf3d4acde8344b3980d4aecfec4829df1cc84a143bbba8978f64f6a8043c2902",
+      "bytes": 316045
+     },
+     "../chinuk-pipa\\synth\\part5\\labels.tsv": {
+      "sha256": "ac7034dedf15fd63471b06ba4eac570f4e7a9ec2ca3e7191458485e7ce984bc9",
+      "bytes": 315832
+     },
+     "../chinuk-pipa\\synth\\part6\\labels.tsv": {
+      "sha256": "afbbe6e006584b935af3770b31093a7334e1cb6c44b37d6007b827698f872093",
+      "bytes": 316494
+     },
+     "../chinuk-pipa\\synth\\part7\\labels.tsv": {
+      "sha256": "9a658e58d98150f39629e3dd0dc6fd30fcbb6fdf2d83fda8428c1c7c567e898a",
+      "bytes": 316942
+     }
+    },
+    "device": "NVIDIA GeForce RTX 4070 Laptop GPU"
+   }
+  },
+  {
+   "split": "v2",
+   "n": 106,
+   "n_paired": 106,
+   "base_top1": 0.6415094339622641,
+   "fix_top1": 0.6226415094339622,
+   "base_top5": 0.8018867924528302,
+   "fix_top5": 0.8679245283018868,
+   "d_top1": -0.018867924528301883,
+   "d_top5": 0.06603773584905659,
+   "mcnemar": {
+    "lexicon_top1": {
+     "a": 68,
+     "b": 66,
+     "only_a": 7,
+     "only_b": 5,
+     "p": 0.7744140625
+    },
+    "lexicon_top5": {
+     "a": 85,
+     "b": 92,
+     "only_a": 1,
+     "only_b": 8,
+     "p": 0.0390625
+    },
+    "exact": {
+     "a": 30,
+     "b": 32,
+     "only_a": 9,
+     "only_b": 11,
+     "p": 0.8238029479980469
+    }
+   },
+   "provenance_eval": {
+    "git": {
+     "commit": "1a6b897ce192d0cf3afa762b6637a41203d132bf",
+     "branch": "msi-sync-2026-11-28",
+     "dirty": false
+    },
+    "python": "3.12.10",
+    "packages": {
+     "torch": "2.14.1+cu126",
+     "numpy": "2.5.2",
+     "scipy": "1.18.1",
+     "scikit-image": "0.26.0",
+     "pillow": "12.3.0",
+     "opencv-python-headless": "5.0.0.93",
+     "uharfbuzz": "0.56.3",
+     "fonttools": "4.66.1"
+    },
+    "data": {
+     "data/gt/vocab_annotations.jsonl": {
+      "sha256": "6207ab350d19241c2f382fdd3477bc7eeb8a047aae1355efd05093764583a493",
+      "bytes": 300180
+     },
+     "data/gt/copy_annotations.jsonl": {
+      "sha256": "c2b6f3ae68ee0e0b5afd129eeaf08b75ab2be54ed5c2813394e5c43344397908",
+      "bytes": 220079
+     },
+     "runs/fix_2/model.pt": {
+      "sha256": "579ff8bce088ae1ec83880fdddfd06e6a87203a8bd6227cadead5202153a6044",
+      "bytes": 10878164
+     },
+     "data/lexicon/lexicon_merged.tsv": {
+      "sha256": "71c5414ea28f2837ccd2ec70c66d6504b025ef68d307ee43ee637706660b5275",
+      "bytes": 227546
+     }
+    }
+   },
+   "provenance_train": {
+    "git": {
+     "commit": "1a6b897ce192d0cf3afa762b6637a41203d132bf",
+     "branch": "msi-sync-2026-11-28",
+     "dirty": false
+    },
+    "python": "3.12.10",
+    "packages": {
+     "torch": "2.14.1+cu126",
+     "numpy": "2.5.2",
+     "scipy": "1.18.1",
+     "scikit-image": "0.26.0",
+     "pillow": "12.3.0",
+     "opencv-python-headless": "5.0.0.93",
+     "uharfbuzz": "0.56.3",
+     "fonttools": "4.66.1"
+    },
+    "data": {
+     "data/gt/vocab_annotations.jsonl": {
+      "sha256": "6207ab350d19241c2f382fdd3477bc7eeb8a047aae1355efd05093764583a493",
+      "bytes": 300180
+     },
+     "data/gt/copy_annotations.jsonl": {
+      "sha256": "c2b6f3ae68ee0e0b5afd129eeaf08b75ab2be54ed5c2813394e5c43344397908",
+      "bytes": 220079
+     },
+     "../chinuk-pipa\\synth2\\part0\\labels.tsv": {
+      "sha256": "0c49d77d79e7750b454d563a5f51945f63d479fc437b9c6c2779a95f51229e96",
+      "bytes": 314698
+     },
+     "../chinuk-pipa\\synth2\\part1\\labels.tsv": {
+      "sha256": "49afddc59c6b3b0a5bcad6dfeedbee03b538d9cab642a788ac92535aef42b1db",
+      "bytes": 315535
+     },
+     "../chinuk-pipa\\synth2\\part2\\labels.tsv": {
+      "sha256": "d9747cb9392d3754372d484d74adc7fb2d9d142b0de127c59831f8cbe52dc338",
+      "bytes": 315104
+     },
+     "../chinuk-pipa\\synth2\\part3\\labels.tsv": {
+      "sha256": "0d2f001e69a468a1e740c988b81ec13f4b31d80fd519fa1f5efed418e04883ba",
+      "bytes": 315805
+     },
+     "../chinuk-pipa\\synth2\\part4\\labels.tsv": {
+      "sha256": "4d38173582e90abadf115eb0d201938a511be833bc67e921b1bad70031db485a",
+      "bytes": 315377
+     },
+     "../chinuk-pipa\\synth2\\part5\\labels.tsv": {
+      "sha256": "a582a82ba84d7a1699dc0a38822fa9ab647860f48d2efe6af7c9484af024a84c",
+      "bytes": 315750
+     },
+     "../chinuk-pipa\\synth2\\part6\\labels.tsv": {
+      "sha256": "84622b0a0fd87d43d468971bc9103802818c5cf5e697661918a981b96d312f48",
+      "bytes": 315196
+     },
+     "../chinuk-pipa\\synth2\\part7\\labels.tsv": {
+      "sha256": "a94d8238390fa922b1107eedc986eedf7fb9d40974c3b4cee744c0d632f7b6c4",
+      "bytes": 315617
+     },
+     "../chinuk-pipa\\synth3\\part0\\labels.tsv": {
+      "sha256": "f2a6b62b5423776e54eea18899ad5224f6fdcdb87ac8d6184611007487de14c6",
+      "bytes": 305011
+     },
+     "../chinuk-pipa\\synth3\\part1\\labels.tsv": {
+      "sha256": "9656a0f242e2a76cf8ef19ee0f44fe1952ad98406b21588f06ada0c25bb97dc9",
+      "bytes": 305843
+     },
+     "../chinuk-pipa\\synth3\\part10\\labels.tsv": {
+      "sha256": "67ecc6c289f97197ee056e789914394314d9dda0f16186f44c5bc2858d273e49",
+      "bytes": 316030
+     },
+     "../chinuk-pipa\\synth3\\part11\\labels.tsv": {
+      "sha256": "7134519af5e3d4fb2b82890484098d73d7737beda042f13fa5b7a3503914f767",
+      "bytes": 314538
+     },
+     "../chinuk-pipa\\synth3\\part12\\labels.tsv": {
+      "sha256": "ea71b426f91d3307452e1f63833aa29b152abadfd69a72ec6c895f94e796b339",
+      "bytes": 314735
+     },
+     "../chinuk-pipa\\synth3\\part13\\labels.tsv": {
+      "sha256": "9a3c0bca171592334d3fc13980f078dcdf1c1c7679e3f26bc811e3545cda2eb9",
+      "bytes": 314438
+     },
+     "../chinuk-pipa\\synth3\\part14\\labels.tsv": {
+      "sha256": "1da973bfa8832141560611841425b2894949fd3f67a2360c1946e61875ac0764",
+      "bytes": 304709
+     },
+     "../chinuk-pipa\\synth3\\part15\\labels.tsv": {
+      "sha256": "2e2ccc0388eca0343f7dbb70376cd8cd190348719d22f8e231a66132a691d764",
+      "bytes": 304542
+     },
+     "../chinuk-pipa\\synth3\\part2\\labels.tsv": {
+      "sha256": "e0358ae0f9ddd8e0cc98cfb1e941f658a99f205ee8c0366bc40ad004e19ee1d8",
+      "bytes": 304955
+     },
+     "../chinuk-pipa\\synth3\\part3\\labels.tsv": {
+      "sha256": "5d06b90a70d9bf9483739ebe72b16d510657992e6a15a0057e21a605925aaaa1",
+      "bytes": 304980
+     },
+     "../chinuk-pipa\\synth3\\part4\\labels.tsv": {
+      "sha256": "09a41fb7ca84de7c764249d02d1c377d69dfd2a1b38b45b428443bf5373ae7c0",
+      "bytes": 304627
+     },
+     "../chinuk-pipa\\synth3\\part5\\labels.tsv": {
+      "sha256": "20a4533bc81c7277a467efdd9cb7b3d46664c0ccb8801db616be249666d73d82",
+      "bytes": 305670
+     },
+     "../chinuk-pipa\\synth3\\part6\\labels.tsv": {
+      "sha256": "7b74be896df56b9cc6ec3effdbf3dca9c2dfe7ebe485361abc0f983799b0317c",
+      "bytes": 314476
+     },
+     "../chinuk-pipa\\synth3\\part7\\labels.tsv": {
+      "sha256": "ebf057bc94b26a5b1cad795a7448505505c5a0fb1d721edae47910d4ceb7be2f",
+      "bytes": 315201
+     },
+     "../chinuk-pipa\\synth3\\part8\\labels.tsv": {
+      "sha256": "59fb9948354dff94800ae828604158b118d7127ecff0cc4344835e9ced4b5b58",
+      "bytes": 315290
+     },
+     "../chinuk-pipa\\synth3\\part9\\labels.tsv": {
+      "sha256": "d23037dc72f942038fe6499e3ab6831d7646dde6e8fb35423d1c6f2392dca3d7",
+      "bytes": 315828
+     },
+     "../chinuk-pipa\\synth\\part0\\labels.tsv": {
+      "sha256": "79555310e57d6282b80d675e44e918737b5e9a8a4cc6ac19fe286e4e21469514",
+      "bytes": 315507
+     },
+     "../chinuk-pipa\\synth\\part1\\labels.tsv": {
+      "sha256": "8127eb02516cfd5e2a85f073778c84fde6eea797cd0d0b6140c69c642858e637",
+      "bytes": 316520
+     },
+     "../chinuk-pipa\\synth\\part2\\labels.tsv": {
+      "sha256": "af864ac41c576850cea760ae23aa4744dca54ae653507592754c6f2c5c196d7e",
+      "bytes": 316894
+     },
+     "../chinuk-pipa\\synth\\part3\\labels.tsv": {
+      "sha256": "ac72f6347533a207df99613e659b66325ecaeb6535d0dd24e6951629749e8058",
+      "bytes": 315647
+     },
+     "../chinuk-pipa\\synth\\part4\\labels.tsv": {
+      "sha256": "bf3d4acde8344b3980d4aecfec4829df1cc84a143bbba8978f64f6a8043c2902",
+      "bytes": 316045
+     },
+     "../chinuk-pipa\\synth\\part5\\labels.tsv": {
+      "sha256": "ac7034dedf15fd63471b06ba4eac570f4e7a9ec2ca3e7191458485e7ce984bc9",
+      "bytes": 315832
+     },
+     "../chinuk-pipa\\synth\\part6\\labels.tsv": {
+      "sha256": "afbbe6e006584b935af3770b31093a7334e1cb6c44b37d6007b827698f872093",
+      "bytes": 316494
+     },
+     "../chinuk-pipa\\synth\\part7\\labels.tsv": {
+      "sha256": "9a658e58d98150f39629e3dd0dc6fd30fcbb6fdf2d83fda8428c1c7c567e898a",
+      "bytes": 316942
+     }
+    },
+    "device": "NVIDIA GeForce RTX 4070 Laptop GPU"
+   }
+  },
+  {
+   "split": "v3",
+   "n": 97,
+   "n_paired": 97,
+   "base_top1": 0.711340206185567,
+   "fix_top1": 0.6907216494845361,
+   "base_top5": 0.8969072164948454,
+   "fix_top5": 0.8969072164948454,
+   "d_top1": -0.020618556701030966,
+   "d_top5": 0.0,
+   "mcnemar": {
+    "lexicon_top1": {
+     "a": 69,
+     "b": 67,
+     "only_a": 9,
+     "only_b": 7,
+     "p": 0.803619384765625
+    },
+    "lexicon_top5": {
+     "a": 87,
+     "b": 87,
+     "only_a": 3,
+     "only_b": 3,
+     "p": 1.0
+    },
+    "exact": {
+     "a": 30,
+     "b": 26,
+     "only_a": 10,
+     "only_b": 6,
+     "p": 0.454498291015625
+    }
+   },
+   "provenance_eval": {
+    "git": {
+     "commit": "1a6b897ce192d0cf3afa762b6637a41203d132bf",
+     "branch": "msi-sync-2026-11-28",
+     "dirty": false
+    },
+    "python": "3.12.10",
+    "packages": {
+     "torch": "2.14.1+cu126",
+     "numpy": "2.5.2",
+     "scipy": "1.18.1",
+     "scikit-image": "0.26.0",
+     "pillow": "12.3.0",
+     "opencv-python-headless": "5.0.0.93",
+     "uharfbuzz": "0.56.3",
+     "fonttools": "4.66.1"
+    },
+    "data": {
+     "data/gt/vocab_annotations.jsonl": {
+      "sha256": "6207ab350d19241c2f382fdd3477bc7eeb8a047aae1355efd05093764583a493",
+      "bytes": 300180
+     },
+     "data/gt/copy_annotations.jsonl": {
+      "sha256": "c2b6f3ae68ee0e0b5afd129eeaf08b75ab2be54ed5c2813394e5c43344397908",
+      "bytes": 220079
+     },
+     "runs/fix_3/model.pt": {
+      "sha256": "3299e0067c23952c14fca471b1714d84d94bbb8880be88dcbc64640bae97cb52",
+      "bytes": 10878164
+     },
+     "data/lexicon/lexicon_merged.tsv": {
+      "sha256": "71c5414ea28f2837ccd2ec70c66d6504b025ef68d307ee43ee637706660b5275",
+      "bytes": 227546
+     }
+    }
+   },
+   "provenance_train": {
+    "git": {
+     "commit": "1a6b897ce192d0cf3afa762b6637a41203d132bf",
+     "branch": "msi-sync-2026-11-28",
+     "dirty": false
+    },
+    "python": "3.12.10",
+    "packages": {
+     "torch": "2.14.1+cu126",
+     "numpy": "2.5.2",
+     "scipy": "1.18.1",
+     "scikit-image": "0.26.0",
+     "pillow": "12.3.0",
+     "opencv-python-headless": "5.0.0.93",
+     "uharfbuzz": "0.56.3",
+     "fonttools": "4.66.1"
+    },
+    "data": {
+     "data/gt/vocab_annotations.jsonl": {
+      "sha256": "6207ab350d19241c2f382fdd3477bc7eeb8a047aae1355efd05093764583a493",
+      "bytes": 300180
+     },
+     "data/gt/copy_annotations.jsonl": {
+      "sha256": "c2b6f3ae68ee0e0b5afd129eeaf08b75ab2be54ed5c2813394e5c43344397908",
+      "bytes": 220079
+     },
+     "../chinuk-pipa\\synth2\\part0\\labels.tsv": {
+      "sha256": "0c49d77d79e7750b454d563a5f51945f63d479fc437b9c6c2779a95f51229e96",
+      "bytes": 314698
+     },
+     "../chinuk-pipa\\synth2\\part1\\labels.tsv": {
+      "sha256": "49afddc59c6b3b0a5bcad6dfeedbee03b538d9cab642a788ac92535aef42b1db",
+      "bytes": 315535
+     },
+     "../chinuk-pipa\\synth2\\part2\\labels.tsv": {
+      "sha256": "d9747cb9392d3754372d484d74adc7fb2d9d142b0de127c59831f8cbe52dc338",
+      "bytes": 315104
+     },
+     "../chinuk-pipa\\synth2\\part3\\labels.tsv": {
+      "sha256": "0d2f001e69a468a1e740c988b81ec13f4b31d80fd519fa1f5efed418e04883ba",
+      "bytes": 315805
+     },
+     "../chinuk-pipa\\synth2\\part4\\labels.tsv": {
+      "sha256": "4d38173582e90abadf115eb0d201938a511be833bc67e921b1bad70031db485a",
+      "bytes": 315377
+     },
+     "../chinuk-pipa\\synth2\\part5\\labels.tsv": {
+      "sha256": "a582a82ba84d7a1699dc0a38822fa9ab647860f48d2efe6af7c9484af024a84c",
+      "bytes": 315750
+     },
+     "../chinuk-pipa\\synth2\\part6\\labels.tsv": {
+      "sha256": "84622b0a0fd87d43d468971bc9103802818c5cf5e697661918a981b96d312f48",
+      "bytes": 315196
+     },
+     "../chinuk-pipa\\synth2\\part7\\labels.tsv": {
+      "sha256": "a94d8238390fa922b1107eedc986eedf7fb9d40974c3b4cee744c0d632f7b6c4",
+      "bytes": 315617
+     },
+     "../chinuk-pipa\\synth3\\part0\\labels.tsv": {
+      "sha256": "f2a6b62b5423776e54eea18899ad5224f6fdcdb87ac8d6184611007487de14c6",
+      "bytes": 305011
+     },
+     "../chinuk-pipa\\synth3\\part1\\labels.tsv": {
+      "sha256": "9656a0f242e2a76cf8ef19ee0f44fe1952ad98406b21588f06ada0c25bb97dc9",
+      "bytes": 305843
+     },
+     "../chinuk-pipa\\synth3\\part10\\labels.tsv": {
+      "sha256": "67ecc6c289f97197ee056e789914394314d9dda0f16186f44c5bc2858d273e49",
+      "bytes": 316030
+     },
+     "../chinuk-pipa\\synth3\\part11\\labels.tsv": {
+      "sha256": "7134519af5e3d4fb2b82890484098d73d7737beda042f13fa5b7a3503914f767",
+      "bytes": 314538
+     },
+     "../chinuk-pipa\\synth3\\part12\\labels.tsv": {
+      "sha256": "ea71b426f91d3307452e1f63833aa29b152abadfd69a72ec6c895f94e796b339",
+      "bytes": 314735
+     },
+     "../chinuk-pipa\\synth3\\part13\\labels.tsv": {
+      "sha256": "9a3c0bca171592334d3fc13980f078dcdf1c1c7679e3f26bc811e3545cda2eb9",
+      "bytes": 314438
+     },
+     "../chinuk-pipa\\synth3\\part14\\labels.tsv": {
+      "sha256": "1da973bfa8832141560611841425b2894949fd3f67a2360c1946e61875ac0764",
+      "bytes": 304709
+     },
+     "../chinuk-pipa\\synth3\\part15\\labels.tsv": {
+      "sha256": "2e2ccc0388eca0343f7dbb70376cd8cd190348719d22f8e231a66132a691d764",
+      "bytes": 304542
+     },
+     "../chinuk-pipa\\synth3\\part2\\labels.tsv": {
+      "sha256": "e0358ae0f9ddd8e0cc98cfb1e941f658a99f205ee8c0366bc40ad004e19ee1d8",
+      "bytes": 304955
+     },
+     "../chinuk-pipa\\synth3\\part3\\labels.tsv": {
+      "sha256": "5d06b90a70d9bf9483739ebe72b16d510657992e6a15a0057e21a605925aaaa1",
+      "bytes": 304980
+     },
+     "../chinuk-pipa\\synth3\\part4\\labels.tsv": {
+      "sha256": "09a41fb7ca84de7c764249d02d1c377d69dfd2a1b38b45b428443bf5373ae7c0",
+      "bytes": 304627
+     },
+     "../chinuk-pipa\\synth3\\part5\\labels.tsv": {
+      "sha256": "20a4533bc81c7277a467efdd9cb7b3d46664c0ccb8801db616be249666d73d82",
+      "bytes": 305670
+     },
+     "../chinuk-pipa\\synth3\\part6\\labels.tsv": {
+      "sha256": "7b74be896df56b9cc6ec3effdbf3dca9c2dfe7ebe485361abc0f983799b0317c",
+      "bytes": 314476
+     },
+     "../chinuk-pipa\\synth3\\part7\\labels.tsv": {
+      "sha256": "ebf057bc94b26a5b1cad795a7448505505c5a0fb1d721edae47910d4ceb7be2f",
+      "bytes": 315201
+     },
+     "../chinuk-pipa\\synth3\\part8\\labels.tsv": {
+      "sha256": "59fb9948354dff94800ae828604158b118d7127ecff0cc4344835e9ced4b5b58",
+      "bytes": 315290
+     },
+     "../chinuk-pipa\\synth3\\part9\\labels.tsv": {
+      "sha256": "d23037dc72f942038fe6499e3ab6831d7646dde6e8fb35423d1c6f2392dca3d7",
+      "bytes": 315828
+     },
+     "../chinuk-pipa\\synth\\part0\\labels.tsv": {
+      "sha256": "79555310e57d6282b80d675e44e918737b5e9a8a4cc6ac19fe286e4e21469514",
+      "bytes": 315507
+     },
+     "../chinuk-pipa\\synth\\part1\\labels.tsv": {
+      "sha256": "8127eb02516cfd5e2a85f073778c84fde6eea797cd0d0b6140c69c642858e637",
+      "bytes": 316520
+     },
+     "../chinuk-pipa\\synth\\part2\\labels.tsv": {
+      "sha256": "af864ac41c576850cea760ae23aa4744dca54ae653507592754c6f2c5c196d7e",
+      "bytes": 316894
+     },
+     "../chinuk-pipa\\synth\\part3\\labels.tsv": {
+      "sha256": "ac72f6347533a207df99613e659b66325ecaeb6535d0dd24e6951629749e8058",
+      "bytes": 315647
+     },
+     "../chinuk-pipa\\synth\\part4\\labels.tsv": {
+      "sha256": "bf3d4acde8344b3980d4aecfec4829df1cc84a143bbba8978f64f6a8043c2902",
+      "bytes": 316045
+     },
+     "../chinuk-pipa\\synth\\part5\\labels.tsv": {
+      "sha256": "ac7034dedf15fd63471b06ba4eac570f4e7a9ec2ca3e7191458485e7ce984bc9",
+      "bytes": 315832
+     },
+     "../chinuk-pipa\\synth\\part6\\labels.tsv": {
+      "sha256": "afbbe6e006584b935af3770b31093a7334e1cb6c44b37d6007b827698f872093",
+      "bytes": 316494
+     },
+     "../chinuk-pipa\\synth\\part7\\labels.tsv": {
+      "sha256": "9a658e58d98150f39629e3dd0dc6fd30fcbb6fdf2d83fda8428c1c7c567e898a",
+      "bytes": 316942
+     }
+    },
+    "device": "NVIDIA GeForce RTX 4070 Laptop GPU"
+   }
+  },
+  {
+   "split": "v4",
+   "n": 91,
+   "n_paired": 91,
+   "base_top1": 0.7252747252747253,
+   "fix_top1": 0.6813186813186813,
+   "base_top5": 0.8901098901098901,
+   "fix_top5": 0.9010989010989011,
+   "d_top1": -0.04395604395604391,
+   "d_top5": 0.010989010989011061,
+   "mcnemar": {
+    "lexicon_top1": {
+     "a": 66,
+     "b": 62,
+     "only_a": 10,
+     "only_b": 6,
+     "p": 0.454498291015625
+    },
+    "lexicon_top5": {
+     "a": 81,
+     "b": 82,
+     "only_a": 1,
+     "only_b": 2,
+     "p": 1.0
+    },
+    "exact": {
+     "a": 27,
+     "b": 28,
+     "only_a": 11,
+     "only_b": 12,
+     "p": 1.0
+    }
+   },
+   "provenance_eval": {
+    "git": {
+     "commit": "1a6b897ce192d0cf3afa762b6637a41203d132bf",
+     "branch": "msi-sync-2026-11-28",
+     "dirty": false
+    },
+    "python": "3.12.10",
+    "packages": {
+     "torch": "2.14.1+cu126",
+     "numpy": "2.5.2",
+     "scipy": "1.18.1",
+     "scikit-image": "0.26.0",
+     "pillow": "12.3.0",
+     "opencv-python-headless": "5.0.0.93",
+     "uharfbuzz": "0.56.3",
+     "fonttools": "4.66.1"
+    },
+    "data": {
+     "data/gt/vocab_annotations.jsonl": {
+      "sha256": "6207ab350d19241c2f382fdd3477bc7eeb8a047aae1355efd05093764583a493",
+      "bytes": 300180
+     },
+     "data/gt/copy_annotations.jsonl": {
+      "sha256": "c2b6f3ae68ee0e0b5afd129eeaf08b75ab2be54ed5c2813394e5c43344397908",
+      "bytes": 220079
+     },
+     "runs/fix_4/model.pt": {
+      "sha256": "72540952143ce500acc6bbd1dbbf1eacd51c1af21384ffcf2ef4b7936a6d1f5e",
+      "bytes": 10878164
+     },
+     "data/lexicon/lexicon_merged.tsv": {
+      "sha256": "71c5414ea28f2837ccd2ec70c66d6504b025ef68d307ee43ee637706660b5275",
+      "bytes": 227546
+     }
+    }
+   },
+   "provenance_train": {
+    "git": {
+     "commit": "1a6b897ce192d0cf3afa762b6637a41203d132bf",
+     "branch": "msi-sync-2026-11-28",
+     "dirty": false
+    },
+    "python": "3.12.10",
+    "packages": {
+     "torch": "2.14.1+cu126",
+     "numpy": "2.5.2",
+     "scipy": "1.18.1",
+     "scikit-image": "0.26.0",
+     "pillow": "12.3.0",
+     "opencv-python-headless": "5.0.0.93",
+     "uharfbuzz": "0.56.3",
+     "fonttools": "4.66.1"
+    },
+    "data": {
+     "data/gt/vocab_annotations.jsonl": {
+      "sha256": "6207ab350d19241c2f382fdd3477bc7eeb8a047aae1355efd05093764583a493",
+      "bytes": 300180
+     },
+     "data/gt/copy_annotations.jsonl": {
+      "sha256": "c2b6f3ae68ee0e0b5afd129eeaf08b75ab2be54ed5c2813394e5c43344397908",
+      "bytes": 220079
+     },
+     "../chinuk-pipa\\synth2\\part0\\labels.tsv": {
+      "sha256": "0c49d77d79e7750b454d563a5f51945f63d479fc437b9c6c2779a95f51229e96",
+      "bytes": 314698
+     },
+     "../chinuk-pipa\\synth2\\part1\\labels.tsv": {
+      "sha256": "49afddc59c6b3b0a5bcad6dfeedbee03b538d9cab642a788ac92535aef42b1db",
+      "bytes": 315535
+     },
+     "../chinuk-pipa\\synth2\\part2\\labels.tsv": {
+      "sha256": "d9747cb9392d3754372d484d74adc7fb2d9d142b0de127c59831f8cbe52dc338",
+      "bytes": 315104
+     },
+     "../chinuk-pipa\\synth2\\part3\\labels.tsv": {
+      "sha256": "0d2f001e69a468a1e740c988b81ec13f4b31d80fd519fa1f5efed418e04883ba",
+      "bytes": 315805
+     },
+     "../chinuk-pipa\\synth2\\part4\\labels.tsv": {
+      "sha256": "4d38173582e90abadf115eb0d201938a511be833bc67e921b1bad70031db485a",
+      "bytes": 315377
+     },
+     "../chinuk-pipa\\synth2\\part5\\labels.tsv": {
+      "sha256": "a582a82ba84d7a1699dc0a38822fa9ab647860f48d2efe6af7c9484af024a84c",
+      "bytes": 315750
+     },
+     "../chinuk-pipa\\synth2\\part6\\labels.tsv": {
+      "sha256": "84622b0a0fd87d43d468971bc9103802818c5cf5e697661918a981b96d312f48",
+      "bytes": 315196
+     },
+     "../chinuk-pipa\\synth2\\part7\\labels.tsv": {
+      "sha256": "a94d8238390fa922b1107eedc986eedf7fb9d40974c3b4cee744c0d632f7b6c4",
+      "bytes": 315617
+     },
+     "../chinuk-pipa\\synth3\\part0\\labels.tsv": {
+      "sha256": "f2a6b62b5423776e54eea18899ad5224f6fdcdb87ac8d6184611007487de14c6",
+      "bytes": 305011
+     },
+     "../chinuk-pipa\\synth3\\part1\\labels.tsv": {
+      "sha256": "9656a0f242e2a76cf8ef19ee0f44fe1952ad98406b21588f06ada0c25bb97dc9",
+      "bytes": 305843
+     },
+     "../chinuk-pipa\\synth3\\part10\\labels.tsv": {
+      "sha256": "67ecc6c289f97197ee056e789914394314d9dda0f16186f44c5bc2858d273e49",
+      "bytes": 316030
+     },
+     "../chinuk-pipa\\synth3\\part11\\labels.tsv": {
+      "sha256": "7134519af5e3d4fb2b82890484098d73d7737beda042f13fa5b7a3503914f767",
+      "bytes": 314538
+     },
+     "../chinuk-pipa\\synth3\\part12\\labels.tsv": {
+      "sha256": "ea71b426f91d3307452e1f63833aa29b152abadfd69a72ec6c895f94e796b339",
+      "bytes": 314735
+     },
+     "../chinuk-pipa\\synth3\\part13\\labels.tsv": {
+      "sha256": "9a3c0bca171592334d3fc13980f078dcdf1c1c7679e3f26bc811e3545cda2eb9",
+      "bytes": 314438
+     },
+     "../chinuk-pipa\\synth3\\part14\\labels.tsv": {
+      "sha256": "1da973bfa8832141560611841425b2894949fd3f67a2360c1946e61875ac0764",
+      "bytes": 304709
+     },
+     "../chinuk-pipa\\synth3\\part15\\labels.tsv": {
+      "sha256": "2e2ccc0388eca0343f7dbb70376cd8cd190348719d22f8e231a66132a691d764",
+      "bytes": 304542
+     },
+     "../chinuk-pipa\\synth3\\part2\\labels.tsv": {
+      "sha256": "e0358ae0f9ddd8e0cc98cfb1e941f658a99f205ee8c0366bc40ad004e19ee1d8",
+      "bytes": 304955
+     },
+     "../chinuk-pipa\\synth3\\part3\\labels.tsv": {
+      "sha256": "5d06b90a70d9bf9483739ebe72b16d510657992e6a15a0057e21a605925aaaa1",
+      "bytes": 304980
+     },
+     "../chinuk-pipa\\synth3\\part4\\labels.tsv": {
+      "sha256": "09a41fb7ca84de7c764249d02d1c377d69dfd2a1b38b45b428443bf5373ae7c0",
+      "bytes": 304627
+     },
+     "../chinuk-pipa\\synth3\\part5\\labels.tsv": {
+      "sha256": "20a4533bc81c7277a467efdd9cb7b3d46664c0ccb8801db616be249666d73d82",
+      "bytes": 305670
+     },
+     "../chinuk-pipa\\synth3\\part6\\labels.tsv": {
+      "sha256": "7b74be896df56b9cc6ec3effdbf3dca9c2dfe7ebe485361abc0f983799b0317c",
+      "bytes": 314476
+     },
+     "../chinuk-pipa\\synth3\\part7\\labels.tsv": {
+      "sha256": "ebf057bc94b26a5b1cad795a7448505505c5a0fb1d721edae47910d4ceb7be2f",
+      "bytes": 315201
+     },
+     "../chinuk-pipa\\synth3\\part8\\labels.tsv": {
+      "sha256": "59fb9948354dff94800ae828604158b118d7127ecff0cc4344835e9ced4b5b58",
+      "bytes": 315290
+     },
+     "../chinuk-pipa\\synth3\\part9\\labels.tsv": {
+      "sha256": "d23037dc72f942038fe6499e3ab6831d7646dde6e8fb35423d1c6f2392dca3d7",
+      "bytes": 315828
+     },
+     "../chinuk-pipa\\synth\\part0\\labels.tsv": {
+      "sha256": "79555310e57d6282b80d675e44e918737b5e9a8a4cc6ac19fe286e4e21469514",
+      "bytes": 315507
+     },
+     "../chinuk-pipa\\synth\\part1\\labels.tsv": {
+      "sha256": "8127eb02516cfd5e2a85f073778c84fde6eea797cd0d0b6140c69c642858e637",
+      "bytes": 316520
+     },
+     "../chinuk-pipa\\synth\\part2\\labels.tsv": {
+      "sha256": "af864ac41c576850cea760ae23aa4744dca54ae653507592754c6f2c5c196d7e",
+      "bytes": 316894
+     },
+     "../chinuk-pipa\\synth\\part3\\labels.tsv": {
+      "sha256": "ac72f6347533a207df99613e659b66325ecaeb6535d0dd24e6951629749e8058",
+      "bytes": 315647
+     },
+     "../chinuk-pipa\\synth\\part4\\labels.tsv": {
+      "sha256": "bf3d4acde8344b3980d4aecfec4829df1cc84a143bbba8978f64f6a8043c2902",
+      "bytes": 316045
+     },
+     "../chinuk-pipa\\synth\\part5\\labels.tsv": {
+      "sha256": "ac7034dedf15fd63471b06ba4eac570f4e7a9ec2ca3e7191458485e7ce984bc9",
+      "bytes": 315832
+     },
+     "../chinuk-pipa\\synth\\part6\\labels.tsv": {
+      "sha256": "afbbe6e006584b935af3770b31093a7334e1cb6c44b37d6007b827698f872093",
+      "bytes": 316494
+     },
+     "../chinuk-pipa\\synth\\part7\\labels.tsv": {
+      "sha256": "9a658e58d98150f39629e3dd0dc6fd30fcbb6fdf2d83fda8428c1c7c567e898a",
+      "bytes": 316942
+     }
+    },
+    "device": "NVIDIA GeForce RTX 4070 Laptop GPU"
+   }
+  }
+ ],
+ "sealed_test": "skipped: the repo has no ground truth for cihm_15993"
+}

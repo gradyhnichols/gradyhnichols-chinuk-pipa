@@ -1,0 +1,22 @@
+# Retrain after the look-alike leak fix (v0.4.1), November 2026
+
+Same five word splits as `results/cv_rules_v2/` (`--split-seed v0`...`v4`), same settings as that table's base configuration, one model per split. Paired exact McNemar test per split on the same test words (`python -m chinukpipa.htr.paired`).
+
+| split | test words | first choice: before | after | change | p | top five: before | after | change | p |
+|---|---|---|---|---|---|---|---|---|---|
+| v0 | 85 | 63.5% | 65.9% | +2.4 | 0.815 | 82.4% | 83.5% | +1.2 | 1 |
+| v1 | 93 | 71.0% | 61.3% | -9.7 | 0.0352 | 91.4% | 87.1% | -4.3 | 0.125 |
+| v2 | 106 | 64.2% | 62.3% | -1.9 | 0.774 | 80.2% | 86.8% | +6.6 | 0.0391 |
+| v3 | 97 | 71.1% | 69.1% | -2.1 | 0.804 | 89.7% | 89.7% | +0.0 | 1 |
+| v4 | 91 | 72.5% | 68.1% | -4.4 | 0.454 | 89.0% | 90.1% | +1.1 | 1 |
+| **mean** | | 68.5% | 65.3% | -3.1 | | 86.5% | 87.4% | +0.9 | |
+
+Standard deviation over the five splits: first choice 3.5 points, change 4.4; top five 2.6, change 3.9.
+Pooled discordant words (right only before / right only after): first choice 46 / 31, top five 12 / 17 (exact McNemar on the pooled words: first choice p = 0.11, top five p = 0.46).
+
+Provenance: all five runs were trained and evaluated at commit `1a6b897` (branch `msi-sync-2026-11-28`, clean tree) with the same annotation files (`data/gt/vocab_annotations.jsonl` sha256 `6207ab350d19`, `data/gt/copy_annotations.jsonl` sha256 `c2b6f3ae68ee`, `../chinuk-pipa\synth2\part0\labels.tsv` sha256 `0c49d77d79e7`, `../chinuk-pipa\synth2\part1\labels.tsv` sha256 `49afddc59c6b`, `../chinuk-pipa\synth2\part2\labels.tsv` sha256 `d9747cb9392d`, `../chinuk-pipa\synth2\part3\labels.tsv` sha256 `0d2f001e69a4`, `../chinuk-pipa\synth2\part4\labels.tsv` sha256 `4d38173582e9`, `../chinuk-pipa\synth2\part5\labels.tsv` sha256 `a582a82ba84d`, `../chinuk-pipa\synth2\part6\labels.tsv` sha256 `84622b0a0fd8`, `../chinuk-pipa\synth2\part7\labels.tsv` sha256 `a94d8238390f`, `../chinuk-pipa\synth3\part0\labels.tsv` sha256 `f2a6b62b5423`, `../chinuk-pipa\synth3\part1\labels.tsv` sha256 `9656a0f242e2`, `../chinuk-pipa\synth3\part10\labels.tsv` sha256 `67ecc6c289f9`, `../chinuk-pipa\synth3\part11\labels.tsv` sha256 `7134519af5e3`, `../chinuk-pipa\synth3\part12\labels.tsv` sha256 `ea71b426f91d`, `../chinuk-pipa\synth3\part13\labels.tsv` sha256 `9a3c0bca1715`, `../chinuk-pipa\synth3\part14\labels.tsv` sha256 `1da973bfa883`, `../chinuk-pipa\synth3\part15\labels.tsv` sha256 `2e2ccc0388ec`, `../chinuk-pipa\synth3\part2\labels.tsv` sha256 `e0358ae0f9dd`, `../chinuk-pipa\synth3\part3\labels.tsv` sha256 `5d06b90a70d9`, `../chinuk-pipa\synth3\part4\labels.tsv` sha256 `09a41fb7ca84`, `../chinuk-pipa\synth3\part5\labels.tsv` sha256 `20a4533bc81c`, `../chinuk-pipa\synth3\part6\labels.tsv` sha256 `7b74be896df5`, `../chinuk-pipa\synth3\part7\labels.tsv` sha256 `ebf057bc94b2`, `../chinuk-pipa\synth3\part8\labels.tsv` sha256 `59fb9948354d`, `../chinuk-pipa\synth3\part9\labels.tsv` sha256 `d23037dc72f9`, `../chinuk-pipa\synth\part0\labels.tsv` sha256 `79555310e57d`, `../chinuk-pipa\synth\part1\labels.tsv` sha256 `8127eb02516c`, `../chinuk-pipa\synth\part2\labels.tsv` sha256 `af864ac41c57`, `../chinuk-pipa\synth\part3\labels.tsv` sha256 `ac72f6347533`, `../chinuk-pipa\synth\part4\labels.tsv` sha256 `bf3d4acde834`, `../chinuk-pipa\synth\part5\labels.tsv` sha256 `ac7034dedf15`, `../chinuk-pipa\synth\part6\labels.tsv` sha256 `afbbe6e00658`, `../chinuk-pipa\synth\part7\labels.tsv` sha256 `9a658e58d981`). Each run's `runs/fix_N/metrics.json` and `eval.json` carry the code commit, dirty flag, data checksums and package versions; copied into `summary.json`.
+Data note: the msi checkout lacked the 1892/1898 crops, and the page scans to regenerate them were not on the machine, so 732 missing crops were copied from an October 2026 working copy (`cp6`, then `cp3`, `cp2`). Provenance checksums cover the annotation files, not the crop images, so this copy is recorded here rather than in the run files.
+
+**Reading:** the five-split mean first choice fell 3.1 points (68.5% to 65.3%), more than the 0 to 1.1 points estimated before retraining. The fall is not significant on these words (pooled p = 0.11), and one split (v1) carries most of it. Top five rose 0.9 points (p = 0.46). With one model per split, part of the change is ordinary run-to-run noise.
+
+Sealed test: skipped. The repo has no ground truth for `cihm_15993`, so no held-out page could be scored.

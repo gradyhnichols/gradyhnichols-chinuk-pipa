@@ -28,9 +28,11 @@ held-out sets, 85–106 words each; details in [the recognizer's README](chinukp
 - **Running text:** on one page of the 1899 *Chinook Bible History*, 153 of 208 words read right (167 with the
   experimental options of v0.4). That page has since been used to tune settings, so it is no longer an unbiased
   test ([details](chinukpipa/text/README.md)).
-- **Honest caveat:** in November 2026 we found that a few test words reached training under another Roman
-  spelling (5–8% of test words). v0.4.1 removes them; from the published per-word results we estimate this moves
-  first-choice accuracy by 0 to 1.1 points (COMPUTED), and the models have not yet been retrained to confirm it.
+- **Leak fix, retrained:** in November 2026 we found that a few test words reached training under another Roman
+  spelling (5–8% of test words). v0.4.1 removes them, and the base configuration was retrained on the same five
+  word splits: mean first choice fell from 68.5% to 65.3% (−3.1 points, more than the 0 to 1.1 points we had
+  estimated; pooled McNemar p = 0.11), and top five rose from 86.5% to 87.4% (+0.9). One model per split; see
+  [results/fix_2026-11/summary.md](results/fix_2026-11/summary.md). The ranges in the table above predate the fix.
 - **How results are kept honest:** fixed held-out word sets with a test that fails if they change, paired
   significance tests between configurations (`python -m chinukpipa.htr.paired`), and a record of the code
   version, data checksums and package versions in every training and evaluation output.
