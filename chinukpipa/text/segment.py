@@ -176,7 +176,7 @@ def find_rules(binary: np.ndarray, frac: float = 0.2):
         thick = cv2.dilate(b, np.ones((5, 1) if horizontal else (1, 5), np.uint8))  # tolerate slight tilt
         k = np.ones((1, L) if horizontal else (L, 1), np.uint8)
         m = cv2.morphologyEx(thick, cv2.MORPH_OPEN, k)
-        m = cv2.dilate(m, np.ones((3, 3), np.uint8)) & b
+        m = np.asarray(cv2.dilate(m, np.ones((3, 3), np.uint8)), dtype=np.uint8) & b
         out.append(m.astype(bool))
     return out[0], out[1]
 

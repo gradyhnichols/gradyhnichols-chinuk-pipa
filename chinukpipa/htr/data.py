@@ -476,6 +476,7 @@ def seed_worker(worker_id: int) -> None:
     """DataLoader worker_init_fn: give each worker's copy of the datasets its own random stream (otherwise every
     worker would repeat the same augmentation sequence)."""
     info = get_worker_info()
+    assert info is not None, "worker_init_fn runs only inside a DataLoader worker"
     s = torch.initial_seed() % 2**32  # differs per worker
     random.seed(s)
     np.random.seed(s)
@@ -485,6 +486,7 @@ def seed_worker(worker_id: int) -> None:
         if id(d) in seen:
             continue
         seen.add(id(d))
-        if isinstance(getattr(d, "rng", None), random.Random):
-            d.rng.seed(s * 1000 + len(seen))
+        rng = getattr(d, "rng", None)
+        if isinstance(rng, random.Random):
+            rng.seed(s * 1000 + len(seen))
         stack += list(getattr(d, "datasets", [])) + ([d.dataset] if isinstance(d, Subset) else [])
