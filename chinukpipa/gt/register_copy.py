@@ -33,7 +33,7 @@ def _norm(a: np.ndarray) -> np.ndarray:
     a = a.astype(np.float32)
     bg = cv2.GaussianBlur(a, (0, 0), 25)
     r = np.clip(a / np.maximum(bg, 1), 0, 1.2)
-    return cv2.normalize(r, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+    return np.asarray(cv2.normalize(r, np.empty_like(r), 0, 255, cv2.NORM_MINMAX)).astype(np.uint8)
 
 
 def page_homography(src: Image.Image, dst: Image.Image, scale: float = 0.5):
@@ -41,7 +41,7 @@ def page_homography(src: Image.Image, dst: Image.Image, scale: float = 0.5):
     s = np.asarray(src.resize((int(src.width * scale), int(src.height * scale))))
     d = np.asarray(dst.resize((int(dst.width * scale), int(dst.height * scale))))
     s, d = _norm(s), _norm(d)
-    orb = cv2.ORB_create(8000)
+    orb = cv2.ORB.create(8000)
     ks, ds = orb.detectAndCompute(s, None)
     kd, dd = orb.detectAndCompute(d, None)
     if ds is None or dd is None:

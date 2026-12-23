@@ -18,6 +18,7 @@ import platform
 import subprocess
 from collections.abc import Iterable
 from importlib import metadata
+from pathlib import PurePath
 from typing import Any
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -56,9 +57,14 @@ def package_versions(names: Iterable[str] = _PACKAGES) -> dict[str, str]:
     return out
 
 
+def data_key(path: str | PurePath) -> str:
+    """One spelling of a path on every system: Windows separators become `/`, so records from both compare."""
+    return PurePath(path).as_posix()
+
+
 def run_provenance(data_files: Iterable[str | None] = ()) -> dict[str, Any]:
     data: dict[str, dict[str, Any]] = {}
     for p in data_files:
         if p and os.path.isfile(p):
-            data[p] = {"sha256": sha256_file(p), "bytes": os.path.getsize(p)}
+            data[data_key(p)] = {"sha256": sha256_file(p), "bytes": os.path.getsize(p)}
     return {"git": git_state(), "python": platform.python_version(), "packages": package_versions(), "data": data}

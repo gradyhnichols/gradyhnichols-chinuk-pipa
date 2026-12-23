@@ -30,6 +30,7 @@ import argparse
 import json
 import math
 import os
+from typing import cast
 
 import numpy as np
 import torch
@@ -154,13 +155,13 @@ class Reader:
                     torch.tensor([len(t) for t in tg]),
                 )
             )
-        out = torch.cat(out)
-        return torch.where(torch.isfinite(out), out, torch.full_like(out, float("inf")))
+        res = torch.cat(out)
+        return torch.where(torch.isfinite(res), res, torch.full_like(res, float("inf")))
 
     def read(self, im: Image.Image, scale: float, k: int = 5) -> dict:
         lps = self.logps(im, scale)
         frees = [[self.v[i - 1] for i in greedy_decode(lp)[0]] for lp in lps]
-        scores = sum(self.nll(lp) for lp in lps) / len(lps)
+        scores = cast(torch.Tensor, sum(self.nll(lp) for lp in lps)) / len(lps)
         finite = torch.isfinite(scores)
         order = torch.argsort(scores)[:k].tolist()
         if finite.any():

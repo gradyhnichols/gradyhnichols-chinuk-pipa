@@ -9,6 +9,10 @@ follow [Semantic Versioning](https://semver.org/) (0.x: anything may still chang
 - **Look-alike test leak.** Real training rows whose sign tokens equal a held-out test word's tokens (the same
   word under another Roman spelling) are now dropped from training: 23 of 472 test words (5%) on the 1892 and
   1898 lists, 40 (8%) with the 1924 book. Test sets are unchanged, so old and new results compare word by word.
+- **Look-alike test leak, measured.** The base configuration was retrained on the five word splits after the fix: mean
+  first choice 68.5% → 65.3% (−3.1 points, pooled McNemar p = 0.11), top five 86.5% → 87.4% (+0.9). See
+  `results/fix_2026-11/summary.md`.
+- Provenance stores data file paths with forward slashes on every system, so runs made on Windows and Linux compare.
 - Every file the code opens is closed; JSON results are written to a temporary file and then moved into place,
   so a run that dies mid-write leaves no truncated result.
 - NumPy's random generator is seeded in training, so runs repeat exactly.

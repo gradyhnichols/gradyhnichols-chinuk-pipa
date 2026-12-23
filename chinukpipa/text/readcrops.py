@@ -303,7 +303,7 @@ class Ensemble:
                 tg = torch.tensor([x for s_ in seqs for x in s_], dtype=torch.long, device=self.dev)
                 tl = torch.tensor([len(s_) for s_ in seqs], dtype=torch.long, device=self.dev)
                 il = torch.full((n,), Ti, dtype=torch.long, device=self.dev)
-                loss = sum(
+                loss: Any = sum(
                     torch.nn.functional.ctc_loss(
                         lp[:Ti, i : i + 1].expand(Ti, n, lp.shape[-1]), tg, il, tl, blank=0, reduction="none"
                     )
