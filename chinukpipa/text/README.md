@@ -268,6 +268,12 @@ exercises (the 823 with rule tokens and the 35 S.T. rows, labelled by the `--st-
 | `--extra-lexicon brief_forms.tsv` | 167 | 167 |
 | both, `--pair-penalty 8` | 167 | 173 |
 
+**The exercises contain this page's text (found December 23, 2026).** The 1924 exercises print the same Creation
+lesson: a run of 31 consecutive words of the test page (words 3-33 of 208) stands on index 25 of the 1924 book, 58 of
+the 208 words lie in shared runs of five words or more, and 78 in runs of four or more (COMPUTED; under
+one word on average when the page's words are shuffled). The models of this table were trained on those rows, in another handwritten copy, so 156, 167 and 173 are not
+results on unseen text. The 153 of the first test is not affected: its models did not see the exercises.
+
 With both options, three of the six two-word units (five boxes, and one pair cut across two) are read as their two
 words, and all 10 S.T. are right. These
 models trained on all of the 1924 exercises, so the exercises are no test for them; and the Creation page has now

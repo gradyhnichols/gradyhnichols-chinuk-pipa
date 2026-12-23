@@ -24,21 +24,44 @@ from chinukpipa.gt.vocab_pages import binarize, load_ia_page
 from chinukpipa.jsonio import read_jsonl
 
 
+def _border_components(g: np.ndarray) -> tuple[np.ndarray, list[int]]:
+    """Labelled ink components of a grey crop, and the labels of those that touch its border."""
+    lab, _ = ndi.label(binarize(g.astype(np.float32)), structure=np.ones((3, 3)))
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    return lab, sorted(int(e) for e in edge)
+
+
 def clear_border_ink(im: Image.Image) -> Image.Image:
-    """Whiten ink components that touch the crop border (pieces of neighbouring rows). Used for rows marked
-    `"crop_clean": true`, whose boxes are the union of the row's own components plus a margin, so the row's own
-    ink never touches the border."""
+    """Paint over ink components that touch the crop border (pieces of neighbouring rows). Used for rows marked
+    `"crop_clean": true`, whose boxes should hold all of the row's own ink, so that it does not touch the border
+    (`own_ink_lost` finds rows where that fails).
+
+    The paint is the crop's own paper level, not pure white: on a grey scan, white patches made Otsu's threshold
+    separate the patches from the paper, so the paper was taken for ink and the word was lost (8 rows, found
+    2026-12-23)."""
     g = np.asarray(im.convert("L"))
     if g.max() - g.min() < 10:
         return im
-    lab, _ = ndi.label(binarize(g.astype(np.float32)), structure=np.ones((3, 3)))
-    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    lab, edge = _border_components(g)
     if not edge:
         return im
-    mask = ndi.binary_dilation(np.isin(lab, list(edge)), iterations=2)
+    mask = ndi.binary_dilation(np.isin(lab, edge), iterations=2)
+    paper = g[~ndi.binary_dilation(lab > 0, iterations=2)]
     out = g.copy()
-    out[mask] = 255
+    out[mask] = int(np.median(paper)) if paper.size else 255
     return Image.fromarray(out)
+
+
+def own_ink_lost(im: Image.Image, pad: int = 6) -> float:
+    """Share of a crop's ink that `clear_border_ink` would remove although it lies mostly inside the stored box
+    (the crop without its `pad` margin): a sign that the box is too tight and the word's own signs are erased."""
+    g = np.asarray(im.convert("L"))
+    if g.max() - g.min() < 10:
+        return 0.0
+    lab, edge = _border_components(g)
+    inner = lab[pad:-pad, pad:-pad]
+    lost = sum(n for e in edge if (n := int((lab == e).sum())) and (inner == e).sum() >= 0.6 * n)
+    return lost / max(1, int((lab > 0).sum()))
 
 
 def apply_frame(im: Image.Image, frame: dict) -> Image.Image:
@@ -90,6 +113,8 @@ def make_crops(jsonl: str, corpus_dir: str, out_dir: str, fields=("shorthand", "
             x0, y0, x1, y1 = bb
             crop = im.crop((max(0, x0 - pad), max(0, y0 - pad), x1 + pad, y1 + pad))
             if f == "shorthand" and r.get("crop_clean"):
+                if own_ink_lost(crop, pad) >= 0.25:
+                    print(f"check the box of {r['id']} ({r['latin']}): cleaning removes part of the word itself")
                 crop = clear_border_ink(crop)
             crop.save(os.path.join(out_dir, f"{r['id']}_{f}.png"))
             n += 1

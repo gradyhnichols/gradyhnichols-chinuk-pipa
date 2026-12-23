@@ -26,11 +26,14 @@ held-out sets, 85–106 words each; details in [the recognizer's README](chinukp
 | three models combined (two configurations) | 72–73% | 88–90% |
 
 - **Running text:** on one page of the 1899 *Chinook Bible History*, 153 of 208 words read right (167 with the
-  experimental options of v0.4). That page has since been used to tune settings, so it is no longer an unbiased
-  test ([details](chinukpipa/text/README.md)).
+  experimental options of v0.4, by models whose training rows contain part of the same text). That page has also been
+  used to tune settings, so it is no longer an unbiased test ([details](chinukpipa/text/README.md)).
 - **Honest caveat:** in November 2026 we found that a few test words reached training under another Roman
   spelling (5–8% of test words). v0.4.1 removes them; from the published per-word results we estimate this moves
   first-choice accuracy by 0 to 1.1 points (COMPUTED), and the models have not yet been retrained to confirm it.
+- **Second caveat:** a December 2026 audit corrected 43 labels and 17 damaged word images ([CHANGELOG](CHANGELOG.md)).
+  The five test sets also overlap: their 472 words are 306 images of 235 different words. The table above was made
+  before both findings; scoring the same readings with the corrected labels adds 0.8 to 1.3 points (COMPUTED).
 - **How results are kept honest:** fixed held-out word sets with a test that fails if they change, paired
   significance tests between configurations (`python -m chinukpipa.htr.paired`), and a record of the code
   version, data checksums and package versions in every training and evaluation output.

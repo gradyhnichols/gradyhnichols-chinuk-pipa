@@ -71,7 +71,31 @@ the AI's readings of those scans.
   sign. Robertson writes a͡w as one letter (*k'a͡w* 'to tie', p. 44).
 - One ground-truth word is affected; not tested by the recognizer.
 
+## Revised rules (provisional, 2026-12-23)
+
+| rule | old | new | rows relabelled |
+|---|---|---|---|
+| *j* (not after *t*) | CH | SH | 18 + 1 copy |
+| *tj* | T + CH | CH | 4 |
+| *aou*, *a'oo* | A + O + U / A + OO | OW | 5 + 1 copy |
+| *k'* at the start of a word | K | KH | 3 |
+
+Evidence (images viewed by the AI, no person has checked them):
+- **j → SH.** None of the 18 outlines has the dot inside the arch that marks CH (*Lesaj* 7 times, *sia'hooj* 3,
+  *Kwij'kwij* 3, *Jesu-Kri* 2, *aj'noo*, *Lejooip*, *Kinjorj*). Le Jeune's 1898 table (p. 2) equates *j* and *ch* for the
+  *English* alphabet; these are mostly French words. One *Jesu-Kri* (`p019`) is a monogram, not spelled sign by sign.
+- **tj → CH.** *Pa'tlatj*, *tamoo'letj* (twice) and *sta'tjen* show one dotted arch and no T.
+- **aou, a'oo → OW.** *Aou*, *Kaou* and *a'oo* (3 times) are a circle with a central dot. In every published
+  evaluation of *Aou* the recognizer read OW.
+- **k' → KH.** *K'ell*, *K'ō* and *K'ow* carry the KH tick, like *khell*, *kho* and *Khaw* in the same meanings.
+- **Recognizer that had not seen the book** (`results/unseen_book_1924.json`, trained with the old labels): with all
+  the corrections of this date its first choice is right for 361 of 415 words instead of 353 (9 gained, 1 lost).
+  Some rows were looked at *because* the recognizer disagreed, so this is supporting evidence, not a blind test.
+
 ## Open questions
+
+- ***Tloos Mari*** (1924) may be written with L, as *Ma'li*; ***Takmonak*** and ***Skookom*** (1892) may have OO where
+  the Roman has *o*. The images do not settle it.
 
 - **An *i* next to another vowel** (*ai*, *oi*, *ia* …: *Aïlan*, *Maika*, *Heloïma*, *Lapiosh*). Le Jeune's
   tables show it written with the E hook beside the other vowel (1896 p. 9; 1898 pp. 5-6), so the rules keep E.

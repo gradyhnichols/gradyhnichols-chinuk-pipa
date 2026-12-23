@@ -16,7 +16,7 @@ OLD = ["data/gt/vocab_annotations.jsonl", "data/gt/copy_annotations.jsonl"]
 ALL = [*OLD, "data/gt/rudiments1924_annotations.jsonl"]
 SEEDS = ["v0", "v1", "v2", "v3", "v4"]
 # test words of the 1892 and 1898 lists per split (copies left out), as reported in chinukpipa/htr/README.md
-FROZEN_OLD_TEST = {"v0": 85, "v1": 93, "v2": 106, "v3": 97, "v4": 91}
+FROZEN_OLD_TEST = {"v0": 86, "v1": 92, "v2": 108, "v3": 96, "v4": 92}
 
 
 def load(files):
@@ -35,7 +35,7 @@ def _test_rows(rows, seed):
 def test_old_test_sets_are_frozen(seed):
     rows = load(OLD)
     assert len(_test_rows(rows, seed)) == FROZEN_OLD_TEST[seed]
-    assert sum(FROZEN_OLD_TEST.values()) == 472
+    assert sum(FROZEN_OLD_TEST.values()) == 474
 
 
 @pytest.mark.parametrize("files", [OLD, ALL], ids=["1892+1898", "all"])
@@ -48,7 +48,8 @@ def test_no_test_label_left_in_training(files, seed):
 
 
 def test_lookalikes_exist_and_are_counted():
-    """The leak the filter closes is real: the counts quoted in RealDataset's docstring."""
+    """The leak the filter closes is real. RealDataset's docstring quotes 23 and 40, the counts before the label
+    corrections of 2026-12-23."""
 
     def leaked(files):
         rows, n = load(files), 0
@@ -57,11 +58,21 @@ def test_lookalikes_exist_and_are_counted():
             n += sum(row_tokens(r) in train for r in _test_rows(rows, s) if r["source"] != "LJ1924")
         return n
 
-    assert leaked(OLD) == 23
-    assert leaked(ALL) == 40
+    assert leaked(OLD) == 28
+    assert leaked(ALL) == 49
 
 
 def test_lookalike_is_a_respelling():
     a, b = {"latin": "a'yas", "tokens_rule": "A E A S"}, {"latin": "ayass", "tokens_rule": "A E A S"}
     assert split_of(a["latin"]) == "test" and split_of(b["latin"]) == "train"
     assert is_lookalike(b, held_out_tokens([{**a, "language": "chn"}]))
+
+
+def test_five_folds_test_every_word_once():
+    """The seeds v0 ... v4 overlap (their 472 test rows are 306 images of 235 words); fold0 ... fold4 do not."""
+    rows = [r for r in load(OLD) if not r.get("copy_of")]
+    sides = [[split_of(r["latin"], seed=f"fold{k}") for k in range(5)] for r in rows]
+    assert all(s.count("test") == 1 for s in sides)
+    sizes = [sum(s[k] == "test" for s in sides) for k in range(5)]
+    assert min(sizes) > 60
+    assert sum(sizes) == len(rows)
