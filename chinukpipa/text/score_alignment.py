@@ -66,7 +66,8 @@ def scored_items(al: list[dict], merge_rule: bool = False) -> list[tuple[dict, i
         if r["unit_kind"] not in MERGE_KINDS:
             items.append((r, 1, r["roman_tokens"]))
         elif r["box_ids"] not in units:
-            units[r["box_ids"]] = item = [r, 1, r["roman_tokens"]]
+            item: list[Any] = [r, 1, r["roman_tokens"]]
+            units[r["box_ids"]] = item
             items.append(item)
         else:
             item = units[r["box_ids"]]

@@ -13,6 +13,9 @@ revision in `docs/rule_notes.md`). The model weights are not included.
 472 held-out words of the 1892 and 1898 lists; the files ending in `_alltest` also score the held-out words of the
 1924 *Rudiments* (`data/gt/rudiments1924_annotations.jsonl`), for the configurations named.
 
+`fix_2026-11/`: the `base` configuration of `cv_rules_v2/` retrained after the look-alike leak fix, compared word by word with
+the old runs (`summary.md` to read, `summary.json` with the provenance of every run).
+
 `hypotheses_rules_v2.json`: the rule tests of `docs/rule_notes.md` repeated with models trained on the revised
 labels (summary per hypothesis, and per held-out occurrence the rule and alternative token sequences with their
 losses under the model of that split).

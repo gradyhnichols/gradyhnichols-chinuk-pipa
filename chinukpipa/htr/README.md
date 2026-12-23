@@ -26,7 +26,7 @@ that exists, and to help check the spelling-to-sign rules. It is not a working O
 
 ## Results so far
 
-### Look-alike leak (found November 28, 2026; fixed in v0.4.1, not yet re-measured)
+### Look-alike leak (found November 28, 2026; fixed in v0.4.1, base configuration retrained)
 
 The split is made on the Roman spelling, but the recognizer learns and is scored on the sign tokens. Two
 spellings can give the same tokens (`ya'ka` in the 1898 list and `Iaka` in the 1892 list are both `E A K A`), so
@@ -34,12 +34,18 @@ a test word could reach training as a real image under its other spelling: on sp
 while two images of `Iaka` were training words. Synthetic renderings were already
 filtered by tokens; real training words were not. Over splits `v0` … `v4`, 23 of the 472 test words of the 1892
 and 1898 lists (5%) had their tokens among the real training words, and 40 (8%) in the runs that also trained on
-the 1924 rows (`tests/test_split.py` counts them). Every number below was made before the fix. From the
-published per-word files, the look-alike words were read better than the rest (word-list first choice 70-83%
-against 68-72%, depending on the configuration), but they are few, so leaving them out moves the first-choice
-means by 0 to 1.1 points (COMPUTED from `results/cv_rules_v2/`; a model retrained without them may differ a
-little on the other words too). That is within the noise of these test sets. Since v0.4.1 the training side drops these rows (34 rows over the five splits without
-the 1924 rows, 89 with them; `train.py` prints the count); the test sets are unchanged, so new runs compare
+the 1924 rows (`tests/test_split.py` counts them). The numbers in the sections below were made before the fix.
+Before retraining, we estimated the effect from the published per-word files: the look-alike words were read better
+than the rest (word-list first choice 70-83% against 68-72%, depending on the configuration), but they are few, so
+leaving them out moves the first-choice means by 0 to 1.1 points (COMPUTED from `results/cv_rules_v2/`).
+
+**Retrained after the fix** (base configuration, same five splits, one model per split): mean word-list first choice
+fell from 68.5% to 65.3% (−3.1 points, more than the estimate) and top five rose from 86.5% to 87.4% (+0.9)
+(COMPUTED, `results/fix_2026-11/summary.md`). The fall is not significant on these words (pooled exact McNemar
+p = 0.11), and split `v1` carries most of it. The other configurations have not been retrained.
+
+Since v0.4.1 the training side drops these rows (34 rows over the five splits without the 1924 rows, 89 with them;
+`train.py` prints the count); the test sets are unchanged, so new runs compare
 item by item with the old ones. `--keep-lookalikes` is not offered: to reproduce an old run, check out v0.4.0.
 
 ### With the revised spelling rules (October 8, 2026)

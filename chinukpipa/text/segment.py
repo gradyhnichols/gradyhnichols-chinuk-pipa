@@ -176,7 +176,7 @@ def find_rules(binary: np.ndarray, frac: float = 0.2):
         thick = cv2.dilate(b, np.ones((5, 1) if horizontal else (1, 5), np.uint8))  # tolerate slight tilt
         k = np.ones((1, L) if horizontal else (L, 1), np.uint8)
         m = cv2.morphologyEx(thick, cv2.MORPH_OPEN, k)
-        m = cv2.dilate(m, np.ones((3, 3), np.uint8)) & b
+        m = np.asarray(cv2.dilate(m, np.ones((3, 3), np.uint8)), dtype=np.uint8) & b
         out.append(m.astype(bool))
     return out[0], out[1]
 
@@ -738,7 +738,7 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
     seps = mark_separators(comps, columns, h_med)
     text = [c for c in comps if c.role == "text"]
     # --- lines per column
-    lines_raw = []  # (column, fit, comps, pitch)
+    lines_raw: list[Any] = []  # (column, fit, comps, pitch)
     pitch_by_col = []
     for ci, (cx0, cx1) in enumerate(columns):
         col = [c for c in text if cx0 <= c.cx < cx1]
@@ -758,13 +758,14 @@ def segment_page(norm: np.ndarray, binary: np.ndarray, *, verbose: bool = False)
             lines_raw.append([ci, fit, g, pitch])
     # --- marks to lines
     for m in [c for c in text if is_mark(c) and c.role == "text"]:
-        best, bd = None, None
+        best: int | None = None
+        bd = 0.0
         for k, (ci, fit, _g, _pitch) in enumerate(lines_raw):
             cx0, cx1 = columns[ci]
             if not (cx0 <= m.cx < cx1):
                 continue
             d = abs(m.cy - (fit[0] + fit[1] * m.cx))
-            if bd is None or d < bd:
+            if best is None or d < bd:
                 best, bd = k, d
         if best is not None and bd < 0.75 * lines_raw[best][3]:
             lines_raw[best][2].append(m)
