@@ -153,6 +153,13 @@ been used for training; they serve as a test set (`results/key1924_v0/`).
 Crops regenerate as above (`python -m chinukpipa.gt.make_crops data/gt/rudiments1924_text_annotations.jsonl
 corpus/lejeune gt_crops/`). Rights as for the 1924 vocabulary rows.
 
+## Audit of December 23, 2026
+
+An AI (Claude Opus 5.6) compared every Roman label with its scan again. As a check on the checker, a script had first
+hidden 60 false labels among the 1,841; all 60 were found. It changed 43 rows (and 6 copies) and widened 17
+shorthand boxes; `notes` says what and why. `tokens_verified` is set for the 8 rows whose outline was seen to differ from
+the printed spelling. **No person has reviewed these corrections.**
+
 ## copy_annotations.jsonl: the same words in a second copy of the 1892 list
 
 The 1892 list was mimeographed, so its copies should carry the same handwriting, each inked and aged

@@ -32,6 +32,10 @@ def token_sources(word: str):
         w = T.normalize_latin(raw).replace("x", "ks")
         i, toks = 0, []
         while i < len(w):
+            if T.aw_is_ow(w, i):
+                toks.append(("OW", "aw", w[i - 1] if i else "^", w[i + 2] if i + 2 < len(w) else "$"))
+                i += 2
+                continue
             for lat, tok in T._latin_table():  # noqa: B007 - lat and tok are read after the loop's break
                 if w.startswith(lat, i):
                     break

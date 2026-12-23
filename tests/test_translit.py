@@ -17,6 +17,12 @@ from chinukpipa.translit import latin_to_tokens, normalize_latin, tokens_to_unic
         ("kiu'tan", "K U T A N"),  # iu -> U (revised rule)
         ("Khaw", "KH OW"),  # aw before a consonant or at the end -> OW (revised rule)
         ("Lawagin", "L A WA G E N"),  # aw before a vowel is unchanged
+        ("Lesa'j", "L E S A SH"),  # j -> SH, the arch without a dot (revised rule, 2026-12-23)
+        ("Pa'tlatj", "P A T L A CH"),  # tj -> CH, one dotted arch (revised rule)
+        ("K'ell", "KH E L"),  # word-initial k' -> KH (revised rule)
+        ("ik'ta", "E K T A"),  # elsewhere the apostrophe only marks stress
+        ("a'oo", "OW"),  # aoo, aou -> OW (revised rule)
+        ("Kaou", "K OW"),
     ],
 )
 def test_latin_to_tokens(word, tokens):

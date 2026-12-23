@@ -20,6 +20,9 @@ losses under the model of that split).
 `unseen_book_1924.json`: three models trained on all 1892 and 1898 words reading all 415 Chinook words of the 1924
 *Rudiments*, which they had not seen (see the recognizer's README).
 
+The labels in these files (`ref`) are those in force when the runs were made. The ground truth was corrected on December
+23, 2026 (see `CHANGELOG.md`), so a few `ref` values differ from today's.
+
 `creation_v0/`: the first running-text test page and its alignment with a printed Roman text (see its README).
 
 `key1924_v0/`: the second running-text test, 823 words of the 1924 exercises read from correct word boxes (see its README).

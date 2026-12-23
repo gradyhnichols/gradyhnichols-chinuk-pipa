@@ -21,6 +21,8 @@ TOKENS_YAML = _ROOT / "data" / "signs" / "tokens.yaml"
 
 # characters that mark stress / syllable division in Le Jeune's Roman spelling (not letters)
 _STRIP = "'’‘`´ʼ,.;:!?\"()[]"
+# a word-initial k' is Le Jeune's KH sign (K'ell = khell); elsewhere the apostrophe only marks stress
+_K_APOSTROPHE = re.compile(r"^k['’‘`´ʼ]")
 _VOWEL_TOKENS = {"A", "O", "OO", "OW", "E", "U"}
 _W_DIPHTHONGS = {"WA", "WO", "WE", "WEYIE", "WOW", "WOO", "OWA", "WAY", "WEEYA"}
 
@@ -43,12 +45,18 @@ def _latin_table() -> list[tuple[str, str]]:
 
 
 def normalize_latin(word: str) -> str:
-    """Lower-case, drop stress marks and punctuation, keep diaeresis-i as a plain vowel letter."""
-    w = word.strip().lower()
+    """Lower-case, write a word-initial k' as kh, drop stress marks and punctuation, keep diaeresis-i as a plain
+    vowel letter."""
+    w = _K_APOSTROPHE.sub("kh", word.strip().lower())
     w = "".join(ch for ch in w if ch not in _STRIP)
     # accents on vowels carry stress only; ï (separately pronounced i) -> i
     w = "".join(c for c in unicodedata.normalize("NFD", w) if unicodedata.category(c) != "Mn")
     return w
+
+
+def aw_is_ow(w: str, i: int) -> bool:
+    """True where a normalized word has "aw" at `i` before a consonant or at its end, which is the OW sign."""
+    return w.startswith("aw", i) and (i + 2 == len(w) or w[i + 2] not in "aeiouy")
 
 
 def latin_to_tokens(
@@ -72,7 +80,7 @@ def latin_to_tokens(
         table = _latin_table()
         while i < len(w):
             # "aw" not followed by a vowel is the OW sign (revised 2026-10-08, see docs/rule_notes.md)
-            if w.startswith("aw", i) and (i + 2 == len(w) or w[i + 2] not in "aeiouy"):
+            if aw_is_ow(w, i):
                 toks.append("OW")
                 i += 2
                 continue

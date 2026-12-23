@@ -29,8 +29,21 @@ def word_key(latin: str) -> str:
     return re.sub(r"[^a-z]", "", s)
 
 
+FOLDS = 5
+
+
+def fold_of(latin: str) -> int:
+    """The one fold (0 ... FOLDS - 1) in which this word is tested."""
+    return int(hashlib.sha1(("fold" + word_key(latin)).encode()).hexdigest(), 16) % FOLDS
+
+
 def split_of(latin: str, test_frac: float = 0.2, seed: str = "v0") -> str:
-    """Deterministic split by word: 'test' for about `test_frac` of words, else 'train'."""
+    """Deterministic split by word: 'test' for about `test_frac` of words, else 'train'.
+
+    Seeds v0, v1, ... each draw their own random test set, so different seeds share test words. Seeds fold0 ...
+    fold4 are the five disjoint parts of one 5-fold split: together they test every word exactly once."""
+    if seed.startswith("fold"):
+        return "test" if fold_of(latin) == int(seed[4:]) else "train"
     h = int(hashlib.sha1((seed + word_key(latin)).encode()).hexdigest(), 16) % 1000
     return "test" if h < test_frac * 1000 else "train"
 

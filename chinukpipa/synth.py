@@ -4,8 +4,8 @@ Renders token sequences with Duployan fonts (Pillow+Raqm when available, otherwi
 chinukpipa.render), then degrades them as a rough stand-in for scanned handwriting: uneven stroke width, slant,
 small rotation, elastic wobble, blur, speckle and thresholding.
 
-Words come from the A/B-confidence headwords of the merged word list, minus the held-out test words (see
-chinukpipa/split.py), plus random syllable strings for coverage.
+Words come from the A/B-confidence headwords of the merged word list, plus random syllable strings for coverage.
+Renderings of a run's held-out test words are dropped when training starts (chinukpipa/htr/train.py), not here.
 
     python -m chinukpipa.synth OUT_DIR --n 20000 --fonts fonts/*.otf fonts/*.ttf
 
@@ -26,7 +26,6 @@ from scipy import ndimage as ndi
 
 from chinukpipa.htr.normalize import normalize
 from chinukpipa.render import Renderer
-from chinukpipa.split import split_of
 from chinukpipa.translit import latin_to_tokens, load_tokens, tokens_to_unicode
 
 RAQM = features.check("raqm")
@@ -75,6 +74,9 @@ def random_tokens(rng: random.Random) -> list[str]:
 
 
 def lexicon_words(path: str) -> list[str]:
+    """Every one-word A/B headword. Held-out test words are *not* left out here: which words are held out depends on
+    the run's split, and the trainer drops their renderings itself (chinukpipa.htr.train). Before 2026-12-23 this
+    function always dropped split v0's test words, so runs on other splits and final models never saw them drawn."""
     words = []
     with open(path, encoding="utf-8") as f:
         header = f.readline().rstrip("\n").split("\t")
@@ -82,7 +84,7 @@ def lexicon_words(path: str) -> list[str]:
         for line in f:
             cols = line.rstrip("\n").split("\t")
             w = cols[hi].strip()
-            if w and " " not in w and w.isalpha() and cols[ci] in ("A", "B") and split_of(w) != "test":
+            if w and " " not in w and w.isalpha() and cols[ci] in ("A", "B"):
                 words.append(w)
     return words
 

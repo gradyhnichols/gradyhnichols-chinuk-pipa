@@ -42,6 +42,15 @@ little on the other words too). That is within the noise of these test sets. Sin
 the 1924 rows, 89 with them; `train.py` prints the count); the test sets are unchanged, so new runs compare
 item by item with the old ones. `--keep-lookalikes` is not offered: to reproduce an old run, check out v0.4.0.
 
+### Test sets overlap, and labels corrected (found December 23, 2026; not yet re-measured)
+
+The splits `v0` ... `v4` each draw their own random 20% of the words, so they share test words: the 472 test rows are
+306 different images of 235 different words, and 119 of the 425 usable rows are never tested. The spread over the
+splits therefore understates the uncertainty, and pooled tests over the splits must not count a word twice. The seeds
+`fold0` ... `fold4` give five disjoint folds instead. The labels were corrected on the same day (see the changelog),
+which moves the frozen test sets from 472 to 474 rows. Scored with the corrected labels, the published first-choice
+readings are 0.8 to 1.3 points better, and those of the unseen 1924 book go from 353 to 361 of 415 (COMPUTED).
+
 ### With the revised spelling rules (October 8, 2026)
 
 The rule revisions in `docs/rule_notes.md` changed the labels of 35 ground-truth rows, so these numbers are not
